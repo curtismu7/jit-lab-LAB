@@ -9,7 +9,7 @@ vi.mock("../lib/api.js", () => ({
   requestModeSwitch: vi.fn(),
   getCatalog: vi.fn(async () => ({
     banner: "B", source: "mock",
-    tools: [{ id: "get_balance", scope: "checking:read" }, { id: "transfer", scope: "transfer:write" }],
+    tools: [{ id: "get_itinerary", scope: "itinerary:read" }, { id: "issue_refund", scope: "refund:write" }],
     standingTtlS: 2592000, jitTtlS: 300,
   })),
   getInfo: vi.fn(async () => ({ source: "mock", realAvailable: false, realReason: "x", banner: "B" })),

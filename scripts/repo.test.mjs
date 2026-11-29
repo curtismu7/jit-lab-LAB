@@ -22,7 +22,7 @@ test('content pack validates and is in sync with the scenario data', () => {
   const pack = JSON.parse(read('content-pack.json'));
   assert.deepEqual(validatePack(pack), []);
   assert.deepEqual(pack, buildPack(), 'run: node scripts/build-content-pack.mjs');
-  assert.deepEqual(pack.cards.map((c) => c.id.replace('tool-', '')), JSON.parse(read('server/data/scenarios.json')).tools.map((t) => t.id));
+  assert.deepEqual(pack.cards.map((c) => c.id.replace('tool-', '')), JSON.parse(read('server/data/stories.json')).verticals.airlines.scopedTools.map((t) => t.id));
   assert.equal(pack.demo.doctor, '/api/health');
 });
 
@@ -64,7 +64,7 @@ test('README is true: default port, commands exist, endpoints are real, files ex
   for (const p of new Set([...readme.matchAll(/localhost:(\d{4,5})/g)].map((m) => Number(m[1])))) assert.equal(portProblem(p), null, String(p));
   assert.match(readme, /\*\*Everything here is SIMULATED\.\*\*/);
   assert.match(readme, /PORT=<other port in 7570-7579> npm start|PORT=<other port> npm start/);
-  assert.equal(JSON.parse(read('server/data/scenarios.json')).tools.length, 3);
+  assert.equal(JSON.parse(read('server/data/stories.json')).verticals.airlines.scopedTools.length, 3);
 });
 
 test('docs/safety.md labels the simulated model and has the UNVERIFIED section', () => {

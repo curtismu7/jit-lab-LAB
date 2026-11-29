@@ -8,7 +8,7 @@ A long-lived agent credential is a standing risk: a captured copy stays useful u
 
 ## The default story
 
-The page tells its story as **AirGuard Airlines**, a fictional airline (vertical `airlines`, the default): Emma Hartley's `passenger-chat-agent` holds the credential and the tools read and move SkyMiles. The tool ids and scope names (`get_balance`, `list_transactions`, `transfer`; `checking:read`, `transfer:write`) are lab-side labels and stay as they are; the page glosses each one as a SkyMiles action. To brand the lab differently, copy `customer.config.example.json` to `customer.config.json`: `vertical` picks a pack from `server/data/stories.json` (an unknown id falls back to `airlines`) and `cast` overrides the brand, agent, person and host.
+The page tells its story as **AirGuard Airlines**, a fictional airline (vertical `airlines`, the default): Emma Hartley's `passenger-chat-agent` holds the credential and the tools read a trip, read the SkyMiles member profile and refund a fare. Each pack carries its own tools and scopes (`scopedTools` in `server/data/stories.json`): airlines offers `get_itinerary` (`itinerary:read`), `get_member_profile` (`loyalty:read`) and `issue_refund` (`refund:write`); the banking, healthcare and retail packs keep `get_balance`, `list_transactions` and `transfer` (`checking:read`, `transfer:write`). They are Mock-only labels: Real mode mints with the configured client's own scope, never these. To brand the lab differently, copy `customer.config.example.json` to `customer.config.json`: `vertical` picks a pack from `server/data/stories.json` (an unknown id falls back to `airlines`) and `cast` overrides the brand, agent, person and host.
 
 ## What is simulated
 

@@ -14,7 +14,8 @@ const readData = (name) => JSON.parse(fs.readFileSync(new URL(`../data/${name}`,
 
 export const VERTICALS = readData('stories.json').verticals;
 export const DEFAULT_VERTICAL = 'airlines';
-const TOOL_IDS = readData('scenarios.json').tools.map((t) => t.id);
+// Each pack carries its own tools and scopes (`scopedTools`); a {{tool.x}} token may name any pack's tool.
+const TOOL_IDS = [...new Set(Object.values(VERTICALS).flatMap((v) => v.scopedTools.map((t) => t.id)))];
 
 export const verticalId = (v) => (typeof v === 'string' && Object.hasOwn(VERTICALS, v) ? v : DEFAULT_VERTICAL);
 
@@ -49,5 +50,8 @@ export function renderStory(vertical, c) {
     toolNotes: v.toolNotes ?? {}, captureStory: fill(v.captureStory),
   };
 }
+
+// The tools (id + scope) the configured pack offers: the picker, the minted claims and the replays use these.
+export const tools = () => VERTICALS[cast().vertical].scopedTools;
 
 export const story = () => { const c = cast(); return renderStory(c.vertical, c); };

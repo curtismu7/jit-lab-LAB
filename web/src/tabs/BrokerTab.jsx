@@ -19,7 +19,7 @@ function Row({ r }) {
 }
 
 export default function BrokerTab({ catalog, history, setHistory, busy, setBusy, error, setError, onNotify, source }) {
-  const [tool, setTool] = useState(catalog?.tools?.[0]?.id ?? "get_balance");
+  const [tool, setTool] = useState(catalog?.tools?.[0]?.id ?? "");
   const [captureAgeS, setCaptureAgeS] = useState(3600);
   const [standing, setStanding] = useState(null);
   const [jit, setJit] = useState(null);

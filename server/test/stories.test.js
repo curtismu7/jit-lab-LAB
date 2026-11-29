@@ -21,5 +21,5 @@ test('stories: a token the pack cast or the tool list does not define is left in
   const s = renderStory('banking', { brand: 'X' });
   assert.match(s.person, /\{\{cast\.personName\}\}/);
   assert.ok(Object.hasOwn(VERTICALS, 'airlines'));
-  assert.match(renderStory('airlines', VERTICALS.airlines.cast).captureStory, /get_balance/);
+  assert.match(renderStory('airlines', VERTICALS.airlines.cast).captureStory, /get_itinerary/);
 });

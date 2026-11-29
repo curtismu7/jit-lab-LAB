@@ -34,9 +34,9 @@ test('mint standing: reused second time; mint jit: fresh per call with tool scop
   const s2 = await call(app, 'POST', '/api/mint', { kind: 'standing' });
   assert.equal(s1.json.ttlS, 30 * 24 * 3600);
   assert.equal(s2.json.reused, true);
-  const j = await call(app, 'POST', '/api/mint', { kind: 'jit', tool: 'transfer' });
+  const j = await call(app, 'POST', '/api/mint', { kind: 'jit', tool: 'issue_refund' });
   assert.equal(j.json.ttlS, 300);
-  assert.equal(j.json.claims.tool, 'transfer');
+  assert.equal(j.json.claims.tool, 'issue_refund');
 });
 
 test('attack: standing accepted at capture + 1 h; jit refused', async () => {
@@ -49,8 +49,8 @@ test('attack: standing accepted at capture + 1 h; jit refused', async () => {
 
 test('revoke-tool: a fresh JIT for the revoked tool is refused', async () => {
   const app = mk();
-  await call(app, 'POST', '/api/revoke-tool', { tool: 'get_balance' });
-  const r = await call(app, 'POST', '/api/attack', { kind: 'jit', tool: 'get_balance', captureAgeS: 0 });
+  await call(app, 'POST', '/api/revoke-tool', { tool: 'get_itinerary' });
+  const r = await call(app, 'POST', '/api/attack', { kind: 'jit', tool: 'get_itinerary', captureAgeS: 0 });
   assert.equal(r.json.accepted, false);
   assert.match(r.json.why, /revoked/);
 });

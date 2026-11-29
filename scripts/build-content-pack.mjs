@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { VERTICALS, DEFAULT_VERTICAL } from '../server/src/cast.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { tools } = JSON.parse(fs.readFileSync(path.join(ROOT, 'server/data/scenarios.json'), 'utf8'));
 const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const tools = VERTICALS[DEFAULT_VERTICAL].scopedTools;
 const notes = VERTICALS[DEFAULT_VERTICAL].toolNotes ?? {};
 const src = (id, title, use) => ({ id, title, url: `https://www.rfc-editor.org/rfc/${id}`, kind: 'standard', use, status: 'read', checked: '2026-11-03' });
 

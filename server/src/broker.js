@@ -10,16 +10,10 @@
 // per-call pattern is a mock-only teaching shape because PingOne's JIT story is the exchange
 // with a tight TTL, which the mock engine demonstrates exactly.
 import { fixtureSigner, createVerifier } from './jwt.js';
-import { cast } from './cast.js';
+import { cast, tools } from './cast.js';
 
 const ISSUER = 'https://mock-as.invalid';
 const now = () => Math.floor(Date.now() / 1000);
-
-export const TOOLS = [
-  { id: 'get_balance', scope: 'checking:read' },
-  { id: 'list_transactions', scope: 'checking:read' },
-  { id: 'transfer', scope: 'transfer:write' },
-];
 
 export const STANDING_TTL_S = 30 * 24 * 3600; // 30 days: the standing risk
 export const JIT_TTL_S = 300;                 // five minutes
@@ -39,7 +33,7 @@ export function createWorld() {
       const c = cast();
       const claims = {
         iss: ISSUER, sub: 'agent.007', aud: `https://api.${c.host}.example`, client_id: c.agentId,
-        scope: TOOLS.map((t) => t.scope).join(' '), iat, exp: iat + STANDING_TTL_S, cdm: 'standing',
+        scope: tools().map((t) => t.scope).join(' '), iat, exp: iat + STANDING_TTL_S, cdm: 'standing',
       };
       const token = await mint(claims);
       state.standingToken = token; state.standingClaims = claims;
@@ -48,7 +42,7 @@ export function createWorld() {
     },
     // Mint a JIT credential: one call, one tool, 300 s.
     async jit(toolId) {
-      const tool = TOOLS.find((t) => t.id === toolId);
+      const tool = tools().find((t) => t.id === toolId);
       if (!tool) throw new Error(`unknown tool ${toolId}`);
       const iat = now();
       const c = cast();
@@ -63,7 +57,7 @@ export function createWorld() {
     // The attack: replay a captured token after CAPTURE_AGE_S. The mock clock advances the token
     // deterministically (exp pushed into the past) rather than sleeping.
     async attack(kind, toolId, { captureAgeS = 3600 } = {}) {
-      const tool = TOOLS.find((t) => t.id === toolId) ?? TOOLS[0];
+      const tool = tools().find((t) => t.id === toolId) ?? tools()[0];
       let token, claims;
       if (kind === 'standing') { const s = await this.standing(); token = s.token; claims = s.claims; }
       else { const j = await this.jit(tool.id); token = j.token; claims = j.claims; }

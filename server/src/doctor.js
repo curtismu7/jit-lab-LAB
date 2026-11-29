@@ -1,8 +1,8 @@
 // Preflight checks shared by `npm run doctor` and GET /api/health. Never prints a secret, needs no network.
 import { assertBindAllowed, bindHost, portProblem, scanHosts, scanKeys, DEFAULT_PORT, PORT_MIN, PORT_MAX } from './safety.js';
 import { netguardSelfTest } from './netguard.js';
-import { createWorld, TOOLS, STANDING_TTL_S, JIT_TTL_S } from './broker.js';
-import { cast } from './cast.js';
+import { createWorld, STANDING_TTL_S, JIT_TTL_S } from './broker.js';
+import { cast, tools } from './cast.js';
 import { createMode, realConfigured } from './mode.js';
 import { loadSharedEnv } from './env.js';
 import { DIAGRAM_NAMES, loadDiagram } from './diagramData.js';
@@ -21,7 +21,7 @@ export async function runChecks({ env = process.env } = {}) {
   const problem = portProblem(port);
   add('port-range', problem ? 'fail' : 'pass', problem || `${port} is inside ${PORT_MIN}-${PORT_MAX} and not reserved`);
 
-  const shipped = JSON.stringify({ tools: TOOLS, cast: cast() });
+  const shipped = JSON.stringify({ tools: tools(), cast: cast() });
   add('text-hosts', scanHosts(shipped).length ? 'fail' : 'pass', 'every host in shipped constants is .invalid, .example or loopback');
   add('text-keys', scanKeys(shipped).length ? 'fail' : 'pass', 'no key-looking value and no literal JWT in shipped constants');
 
@@ -31,12 +31,12 @@ export async function runChecks({ env = process.env } = {}) {
   // the comparison must behave as written: standing survives, JIT dies, revocation kills a fresh JIT
   try {
     const w = createWorld();
-    const s = await w.attack('standing', TOOLS[0].id, { captureAgeS: 3600 });
-    const j = await w.attack('jit', TOOLS[0].id, { captureAgeS: 3600 });
+    const s = await w.attack('standing', tools()[0].id, { captureAgeS: 3600 });
+    const j = await w.attack('jit', tools()[0].id, { captureAgeS: 3600 });
     const ok = s.accepted === true && j.accepted === false && /expired/.test(j.why);
     add('comparison', ok ? 'pass' : 'fail', ok ? `capture + 1 h: the standing credential is still accepted (${STANDING_TTL_S / 86400} day TTL), the JIT credential (${JIT_TTL_S} s) is dead` : `comparison misbehaves: standing=${s.accepted} jit=${j.accepted}`);
-    w.revokeTool(TOOLS[0].id);
-    const freshRevoked = await w.attack('jit', TOOLS[0].id, { captureAgeS: 0 });
+    w.revokeTool(tools()[0].id);
+    const freshRevoked = await w.attack('jit', tools()[0].id, { captureAgeS: 0 });
     add('revocation', freshRevoked.accepted === false ? 'pass' : 'fail', freshRevoked.accepted === false ? 'a revoked tool refuses even a fresh JIT credential' : 'revocation did not stop a fresh JIT credential');
   } catch (e) { add('comparison', 'fail', e.message); }
 
