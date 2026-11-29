@@ -99,7 +99,7 @@ test("a lab in Real shows nothing until /api/info answers, then REAL, and the RE
   expect(modal).toHaveTextContent(/REAL/);
   expect(modal).toHaveTextContent(MODE_LINES.real);
   expect(modal).toHaveTextContent(/sha256\/8 hash/);
-  expect(modal).toHaveTextContent(/capture-and-replay attack and the comparison run on the mock engine/);
-  expect(modal).toHaveTextContent(/the JIT credential stays mock teaching/);
+  expect(modal).toHaveTextContent(/network guard/);
+  expect(modal).toHaveTextContent(/the JIT credential stay mock/);
 });
 

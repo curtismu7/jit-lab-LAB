@@ -14,10 +14,10 @@ import ModeModal from "./mode-modal/ModeModal.jsx";
 
 const LAB_VERSION = (() => { try { return JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version || null; } catch { return null; } })();
 
-// Real-or-mock modal lines. Real is limited: only the standing-pattern credential is real (the attack and the replay run on the mock engine), so the REAL line says what stays mock teaching.
+// Real-or-mock modal lines. Real is limited: only the standing-pattern credential from the shared local PingFederate is real (the attack and the replay run on the mock engine). netguard's allowedHosts() adds only that PF host, so the PingOne tenant path is blocked (verified: realStanding() throws 'network blocked: auth.pingone.com').
 export const MODE_LINES = {
   mock: "SIMULATED: in-process mock issuer and mock API. Every token is mock and labelled. No tenant, no outbound network.",
-  real: "The standing-pattern credential comes from your own issuer (the shared local PingFederate, or your PingOne tenant). Only claims and a sha256/8 hash are shown. The capture-and-replay attack and the comparison run on the mock engine, and the JIT credential stays mock teaching.",
+  real: "Real mints the standing credential from the shared local PingFederate only, showing its claims and a sha256/8 hash. A PingOne tenant configured alone is blocked by the lab's network guard. The replay attack and the JIT credential stay mock.",
 };
 const read = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* not remembered */ } };

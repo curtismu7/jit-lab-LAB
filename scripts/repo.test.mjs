@@ -85,7 +85,7 @@ test('every surface that says what the lab simulates names the mode (placeholder
   assert.match(read('web/index.html'), /MOCK mode\. SIMULATED/);
   assert.match(read('server/src/app.js'), /MOCK mode\. SIMULATED/);
   assert.match(read('web/src/App.jsx'), /mock: "SIMULATED: in-process mock issuer and mock API\./);
-  assert.match(read('web/src/App.jsx'), /real: ".*the JIT credential stays mock teaching\."/);
+  assert.match(read('web/src/App.jsx'), /real: ".*the JIT credential stay mock\."/);
 });
 
 test('hygiene: every host in every tracked text file is reserved, no keys or literal JWTs, no tenant-looking ids, no mermaid', () => {
