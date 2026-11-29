@@ -10,7 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const MUTATIONS = [
   ['jit: TTL widened to 30 days (no longer ephemeral)', 'broker.js', "exp: iat + JIT_TTL_S, cdm: 'jit', tool: tool.id,", "exp: iat + STANDING_TTL_S, cdm: 'jit', tool: tool.id,"],
-  ['jit: tool binding dropped (scope widened to all tools)', 'broker.js', "scope: tool.scope, iat, exp: iat + JIT_TTL_S, cdm: 'jit', tool: tool.id,", "scope: TOOLS.map((t) => t.scope).join(' '), iat, exp: iat + JIT_TTL_S, cdm: 'jit', tool: tool.id,"],
+  ['jit: tool binding dropped (scope widened to all tools)', 'broker.js', "scope: tool.scope, iat, exp: iat + JIT_TTL_S, cdm: 'jit', tool: tool.id,", "scope: tools().map((t) => t.scope).join(' '), iat, exp: iat + JIT_TTL_S, cdm: 'jit', tool: tool.id,"],
   ['standing: credential rotated on every mint (defeats the reuse lesson)', 'broker.js', "if (state.standingToken && state.standingClaims.exp > now() + 60) return { token: state.standingToken, claims: state.standingClaims, reused: true };", "if (false) return null;"],
   ['verifier: expiry not checked', 'jwt.js', "if (claims.exp <= at) return { ok: false, why: `expired ${Math.round((at - claims.exp) / 60)} min ago` };", "if (false) return { ok: false };"],
   ['verifier: signature not checked', 'jwt.js', "if (expected !== parts[2]) return { ok: false, why: 'bad signature' };", "if (false) return { ok: false };"],

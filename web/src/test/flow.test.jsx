@@ -10,8 +10,8 @@ vi.mock("../lib/api.js", () => ({
   requestModeSwitch: vi.fn(async (source) => ({ source, realAvailable: false, realReason: "Set PINGONE_ENVIRONMENT_ID in ~/Development/.env", banner: "B" })),
   getCatalog: vi.fn(async () => ({
     banner: "B", source: "mock",
-    story: { vertical: "airlines", brand: "AirGuard Airlines", captureStory: "Emma Hartley asks the agent to check the SkyMiles balance (get_balance).", toolNotes: { get_balance: "check the SkyMiles balance" } },
-    tools: [{ id: "get_balance", scope: "checking:read" }, { id: "transfer", scope: "transfer:write" }],
+    story: { vertical: "airlines", brand: "AirGuard Airlines", captureStory: "Emma Hartley asks the agent to look up her upcoming trip (get_itinerary).", toolNotes: { get_itinerary: "read the booked trip" } },
+    tools: [{ id: "get_itinerary", scope: "itinerary:read" }, { id: "issue_refund", scope: "refund:write" }],
     standingTtlS: 2592000, jitTtlS: 300,
   })),
   getInfo: vi.fn(async () => ({ source: "mock", realAvailable: false, realReason: "Set PINGONE_ENVIRONMENT_ID", banner: "B" })),
@@ -21,8 +21,8 @@ vi.mock("../lib/api.js", () => ({
 
 test("mint standing then jit: both cards render with their TTLs", async () => {
   mint.mockImplementation(async (kind) => kind === "standing"
-    ? { kind, token: "tok", claims: { scope: "checking:read transfer:write" }, ttlS: 2592000, reused: false }
-    : { kind, token: "tok2", claims: { scope: "checking:read", tool: "get_balance" }, ttlS: 300 });
+    ? { kind, token: "tok", claims: { scope: "itinerary:read refund:write" }, ttlS: 2592000, reused: false }
+    : { kind, token: "tok2", claims: { scope: "itinerary:read", tool: "get_itinerary" }, ttlS: 300 });
   const user = userEvent.setup();
   render(<App />);
   await screen.findByTestId("banner");
@@ -36,8 +36,8 @@ test("mint standing then jit: both cards render with their TTLs", async () => {
 
 test("the attack table shows standing accepted and jit refused at capture + 1 h", async () => {
   attack.mockImplementation(async (kind) => kind === "standing"
-    ? { kind, tool: "get_balance", captureAgeS: 3600, accepted: true, why: "still valid: 30 days remain." }
-    : { kind, tool: "get_balance", captureAgeS: 3600, accepted: false, why: "dead: the 300 s TTL expired 55 min before the replay." });
+    ? { kind, tool: "get_itinerary", captureAgeS: 3600, accepted: true, why: "still valid: 30 days remain." }
+    : { kind, tool: "get_itinerary", captureAgeS: 3600, accepted: false, why: "dead: the 300 s TTL expired 55 min before the replay." });
   const user = userEvent.setup();
   render(<App />);
   await screen.findByTestId("banner");
@@ -63,8 +63,8 @@ test("the default page shows the AirGuard Airlines story and no other brand", as
   render(<App />);
   const card = await screen.findByTestId("story-card");
   expect(card).toHaveTextContent("AirGuard Airlines");
-  expect(card).toHaveTextContent(/Emma Hartley asks the agent to check the SkyMiles balance/);
-  expect(card).toHaveTextContent("get_balance: check the SkyMiles balance");
+  expect(card).toHaveTextContent(/Emma Hartley asks the agent to look up her upcoming trip/);
+  expect(card).toHaveTextContent("get_itinerary: read the booked trip");
   expect(document.body.textContent).not.toMatch(/Fabrikam|Alex Person|Meridian|Northwind|Contoso|Harbor|Vellum|Bank\b/);
 });
 
