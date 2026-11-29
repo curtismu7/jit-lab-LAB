@@ -2,10 +2,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { VERTICALS, DEFAULT_VERTICAL } from '../server/src/cast.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { tools } = JSON.parse(fs.readFileSync(path.join(ROOT, 'server/data/scenarios.json'), 'utf8'));
 const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const notes = VERTICALS[DEFAULT_VERTICAL].toolNotes ?? {};
 const src = (id, title, use) => ({ id, title, url: `https://www.rfc-editor.org/rfc/${id}`, kind: 'standard', use, status: 'read', checked: '2026-11-03' });
 
 export function buildPack() {
@@ -23,7 +25,7 @@ export function buildPack() {
       { id: 'capture', term: 'Captured credential', definition: 'A token an attacker copied at time T. The only question that matters: is it still useful at T + N? Short TTLs shrink that window to nothing.' },
       { id: 'revocation', term: 'Tool revocation', definition: 'Revoking a tool at the issuer refuses even a fresh JIT credential for it - revocation and TTL are independent controls.' },
     ],
-    cards: tools.map((t) => ({ id: `tool-${t.id}`, label: t.id, description: `scope ${t.scope}`, group: 'try-it', action: { type: 'route', href: '/' } })),
+    cards: tools.map((t) => ({ id: `tool-${t.id}`, label: t.id, description: notes[t.id] ? `${notes[t.id]} (scope ${t.scope})` : `scope ${t.scope}`, group: 'try-it', action: { type: 'route', href: '/' } })),
     sources: [
       src('8693', 'RFC 8693 Token Exchange', 'the delegation the delegated token rides on'),
       src('9449', 'RFC 9449 DPoP', 'what sender-constraining adds on top of a short TTL'),

@@ -10,6 +10,10 @@ Follow the rulebook at `~/Development/STANDALONE-RULES.md`.
 - **Real**: the standing-pattern credential is minted by the **shared local PingFederate** (rule 20: probed via `~/Development/ping-shared/probe.mjs`, reused, never spawned; client `jit-lab-agent`), or by your PingOne tenant if PF is not configured (`~/Development/.env`). Only claims and a sha256/8 hash are shown. The replay comparison runs identically and honestly shows the standing risk for real. The JIT pattern is mock-only teaching.
 - Header toggle POSTs `/api/mode {source}`; default Real if configured else Mock; Real unconfigured answers 409 with the how-to.
 
+## Default story
+
+AirGuard Airlines (fictional; vertical `airlines`, host `airguard`) is the default pack in `server/data/stories.json`, resolved by `server/src/cast.js` (`DEFAULT_VERTICAL`, `story()`) and shown as the story card on the page and in `/api/catalog`. The older banking, healthcare and retail packs stay, picked by `vertical` in `customer.config.json`; an unknown id falls back to airlines. Tool ids and scope names stay as they are (real mode mints from the owner's tenant). `server/test/airlines.test.js` holds the retired-names guard.
+
 ## Non-negotiables
 
 - Loopback bind only (`JITL_BIND` opt-in; Docker publishes `127.0.0.1:` only), Host check, same-origin writes.
@@ -20,6 +24,7 @@ Follow the rulebook at `~/Development/STANDALONE-RULES.md`.
 ## Module map
 
 - `server/src/broker.js` — the two credential patterns, the replay attack, revocation.
+- `server/src/cast.js` — the story packs: default vertical, cast overrides, token rendering.
 - `server/src/jwt.js` — HS256 fixture signer/verifier with a configurable clock.
 - `server/src/realPingOne.js` — the Real-mode tenant client (owner-configured).
 - `server/src/app.js` — `/api/mint`, `/api/attack`, `/api/revoke-tool`, `/api/mode`, `/api/catalog`.
