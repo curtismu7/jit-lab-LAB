@@ -10,6 +10,7 @@ vi.mock("../lib/api.js", () => ({
   requestModeSwitch: vi.fn(async (source) => ({ source, realAvailable: false, realReason: "Set PINGONE_ENVIRONMENT_ID in ~/Development/.env", banner: "B" })),
   getCatalog: vi.fn(async () => ({
     banner: "B", source: "mock",
+    story: { vertical: "airlines", brand: "AirGuard Airlines", captureStory: "Emma Hartley asks the agent to check the SkyMiles balance (get_balance).", toolNotes: { get_balance: "check the SkyMiles balance" } },
     tools: [{ id: "get_balance", scope: "checking:read" }, { id: "transfer", scope: "transfer:write" }],
     standingTtlS: 2592000, jitTtlS: 300,
   })),
@@ -56,6 +57,15 @@ test("rule 19: toggle present; Real disabled with the how-to when unconfigured",
   expect(real).toBeDisabled();
   expect(real.getAttribute("title")).toMatch(/PINGONE_ENVIRONMENT_ID/);
   expect(screen.getByTestId("mode-select").value).toBe("mock");
+});
+
+test("the default page shows the AirGuard Airlines story and no other brand", async () => {
+  render(<App />);
+  const card = await screen.findByTestId("story-card");
+  expect(card).toHaveTextContent("AirGuard Airlines");
+  expect(card).toHaveTextContent(/Emma Hartley asks the agent to check the SkyMiles balance/);
+  expect(card).toHaveTextContent("get_balance: check the SkyMiles balance");
+  expect(document.body.textContent).not.toMatch(/Fabrikam|Alex Person|Meridian|Northwind|Contoso|Harbor|Vellum|Bank\b/);
 });
 
 test("fallback banner mentions simulation", () => {

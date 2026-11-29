@@ -55,7 +55,7 @@
     {
       "id": "tool-get_balance",
       "label": "get_balance",
-      "description": "scope checking:read",
+      "description": "check the SkyMiles balance (scope checking:read)",
       "group": "try-it",
       "action": {
         "type": "route",
@@ -65,7 +65,7 @@
     {
       "id": "tool-list_transactions",
       "label": "list_transactions",
-      "description": "scope checking:read",
+      "description": "list SkyMiles activity (scope checking:read)",
       "group": "try-it",
       "action": {
         "type": "route",
@@ -75,7 +75,7 @@
     {
       "id": "tool-transfer",
       "label": "transfer",
-      "description": "scope transfer:write",
+      "description": "transfer miles to another member (scope transfer:write)",
       "group": "try-it",
       "action": {
         "type": "route",
