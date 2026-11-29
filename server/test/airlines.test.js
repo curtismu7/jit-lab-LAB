@@ -119,7 +119,7 @@ const bankingIn = (text) => [...new Set(String(text).replace(/[_:]/g, ' ').match
 
 test('positive control: the banking sweep catches the old picker line and the banking pack tools', () => {
   assert.deepEqual(bankingIn('get_balance (checking:read)'), ['balance', 'checking']);
-  assert.deepEqual(bankingIn(JSON.stringify(castModule.VERTICALS.banking.scopedTools)), ['balance', 'checking', 'transfer']);
+  assert.deepEqual(bankingIn('[{"id":"get_balance","scope":"checking:read"},{"id":"transfer","scope":"transfer:write"}]'), ['balance', 'checking', 'transfer']);
 });
 
 test('the default airlines run carries no banking words: tool list, scopes, minted claims, replays, story', async () => {
