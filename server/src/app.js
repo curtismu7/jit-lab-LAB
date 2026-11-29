@@ -21,7 +21,7 @@ const pfConfigured = () => Boolean((process.env.JIT_LAB_PF_CLIENT_SECRET) || (lo
 const WEB_DIST = process.env.WEB_DIST || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist');
 const bad = (res, message, status = 400) => res.status(status).json({ error: status === 404 ? 'not_found' : 'bad_request', message });
 export const BANNER = (source) => source === 'real'
-  ? 'REAL mode: the standing-pattern credential comes from YOUR issuer (the shared local PingFederate, or your PingOne tenant; owner-configured). Only claims and a sha256/8 hash are shown. The replay comparison is the same engine.'
+  ? 'REAL mode: the standing-pattern credential comes from YOUR issuer (the shared local PingFederate, or your PingOne tenant; owner-configured). Only claims and a sha256/8 hash are shown. The capture-and-replay attack and the comparison run on the mock engine.'
   : 'MOCK mode. SIMULATED: in-process mock issuer and mock API. Every token is mock and labelled. No tenant, no outbound network.';
 
 export function createApp({ health = createHealth(), mode = createMode(), world = createWorld(), env = process.env } = {}) {

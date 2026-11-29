@@ -14,10 +14,10 @@ import ModeModal from "./mode-modal/ModeModal.jsx";
 
 const LAB_VERSION = (() => { try { return JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version || null; } catch { return null; } })();
 
-// Real-or-mock modal lines. Real is limited: only the standing-pattern credential is real, so the REAL line says what stays mock teaching.
+// Real-or-mock modal lines. Real is limited: only the standing-pattern credential is real (the attack and the replay run on the mock engine), so the REAL line says what stays mock teaching.
 export const MODE_LINES = {
   mock: "SIMULATED: in-process mock issuer and mock API. Every token is mock and labelled. No tenant, no outbound network.",
-  real: "The standing-pattern credential comes from your own issuer (the shared local PingFederate, or your PingOne tenant). Only claims and a sha256/8 hash are shown; the JIT credential stays mock teaching.",
+  real: "The standing-pattern credential comes from your own issuer (the shared local PingFederate, or your PingOne tenant). Only claims and a sha256/8 hash are shown. The capture-and-replay attack and the comparison run on the mock engine, and the JIT credential stays mock teaching.",
 };
 const read = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* not remembered */ } };
@@ -67,7 +67,8 @@ export default function App() {
   }, []);
 
   // Keyed and rendered in both returns, so the modal is not remounted when the loading page gives way to the loaded one.
-  const modal = <ModeModal key="mode-modal" mode={info?.source === "real" ? "real" : "mock"} lines={MODE_LINES} storageKey="jit-mode" />;
+  // mode={null} until /api/info has answered (and if it never does): nothing is shown rather than a guessed MOCK.
+  const modal = <ModeModal key="mode-modal" mode={info ? (info.source === "real" ? "real" : "mock") : null} lines={MODE_LINES} storageKey="jit-mode" />;
 
   if (loadError || !catalog) {
     return (
