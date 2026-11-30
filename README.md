@@ -6,6 +6,10 @@ Catalog: D112
 
 A long-lived agent credential is a standing risk: a captured copy stays useful until it expires. This lab mints both patterns — a 30-day standing credential the agent holds and reuses, and a 300-second tool-bound just-in-time credential minted per call — then replays the captured credential at capture + minutes-to-hours. The standing one keeps being accepted the whole time; the JIT one is dead within minutes. Revoking a tool at the issuer refuses even a fresh JIT credential.
 
+## The default story
+
+The page tells its story as **AirGuard Airlines**, a fictional airline (vertical `airlines`, the default): Emma Hartley's `passenger-chat-agent` holds the credential and the tools read a trip, read the SkyMiles member profile and refund a fare. Each pack carries its own tools and scopes (`scopedTools` in `server/data/stories.json`): airlines offers `get_itinerary` (`itinerary:read`), `get_member_profile` (`loyalty:read`) and `issue_refund` (`refund:write`); the banking, healthcare and retail packs keep `get_balance`, `list_transactions` and `transfer` (`checking:read`, `transfer:write`). They are Mock-only labels: Real mode mints with the configured client's own scope, never these. To brand the lab differently, copy `customer.config.example.json` to `customer.config.json`: `vertical` picks a pack from `server/data/stories.json` (an unknown id falls back to `airlines`) and `cast` overrides the brand, agent, person and host.
+
 ## What is simulated
 
 **Everything here is SIMULATED.** In Mock mode: in-process mock issuer (HS256 fixture key) and mock API; every token is mock and labelled; the replay clock is deterministic (no sleeping). Real mode mints the standing-pattern credential from the shared local PingFederate (claims and a sha256/8 hash only); a PingOne tenant configured alone is blocked by the lab's network guard. The MOCK or REAL modal that opens the page says so.

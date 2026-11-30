@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { hostCheck, sameOriginWrites } from './safety.js';
 import { createHealth } from './health.js';
-import { createWorld, TOOLS, STANDING_TTL_S, JIT_TTL_S } from './broker.js';
+import { createWorld, STANDING_TTL_S, JIT_TTL_S } from './broker.js';
 import { createMode, MODES } from './mode.js';
 import { realStanding, realSharedPingFederate } from './realPingOne.js';
 import { workspaceId } from './workspace.js';
@@ -15,6 +15,7 @@ import { DIAGRAM_NAMES, loadDiagram } from './diagramData.js';
 import { TALK_INTRO, TALK_OUTRO, talkLines } from './talkTrack.js';
 import { loadSharedEnv } from './env.js';
 import { shelfInfo } from './shelfLink.js';
+import { story, tools } from './cast.js';
 
 const pfConfigured = () => Boolean((process.env.JIT_LAB_PF_CLIENT_SECRET) || (loadSharedEnv().JIT_LAB_PF_CLIENT_SECRET));
 
@@ -54,7 +55,7 @@ export function createApp({ health = createHealth(), mode = createMode(), world 
   api.get('/talk', (req, res) => res.json({ talkTrack: [{ id: 'intro', title: 'Say first', say: TALK_INTRO }, ...talkLines(), { id: 'outro', title: 'Close', say: TALK_OUTRO }] }));
   api.get('/catalog', (_req, res) => res.json({
     banner: BANNER(mode.source()), source: mode.source(),
-    tools: TOOLS, standingTtlS: STANDING_TTL_S, jitTtlS: JIT_TTL_S, workspaceId: 'default', diagrams: DIAGRAM_NAMES,
+    story: story(), tools: tools(), standingTtlS: STANDING_TTL_S, jitTtlS: JIT_TTL_S, workspaceId: 'default', diagrams: DIAGRAM_NAMES,
   }));
 
   // Mint on demand: standing (reused - that is the point) or JIT per call.
@@ -70,7 +71,7 @@ export function createApp({ health = createHealth(), mode = createMode(), world 
           ttlS: r.ttlSeconds, claims: { ...r.claims, scope: r.claims.scope || 'agent:invoke:identity (PF client restricted scope)' },
         });
       }
-      const out = kind === 'standing' ? await world.standing() : await world.jit(req.body?.tool ?? TOOLS[0].id);
+      const out = kind === 'standing' ? await world.standing() : await world.jit(req.body?.tool ?? tools()[0].id);
       return res.json({
         banner: BANNER(mode.source()), source: mode.source(), kind, workspaceId: workspaceId(req),
         token: out.token, claims: out.claims, reused: out.reused ?? false,
@@ -85,14 +86,14 @@ export function createApp({ health = createHealth(), mode = createMode(), world 
     const captureAgeS = Number(req.body?.captureAgeS ?? 3600);
     if (!Number.isFinite(captureAgeS) || captureAgeS < 0 || captureAgeS > 60 * 24 * 3600) return bad(res, 'captureAgeS must be 0..86400');
     try {
-      const run = await world.attack(kind, req.body?.tool ?? TOOLS[0].id, { captureAgeS });
+      const run = await world.attack(kind, req.body?.tool ?? tools()[0].id, { captureAgeS });
       return res.json({ banner: BANNER(mode.source()), source: mode.source(), workspaceId: workspaceId(req), ...run });
     } catch (e) { return res.status(502).json({ error: 'real_unavailable', message: e.message }); }
   });
 
   api.post('/revoke-tool', (req, res) => {
     const id = String(req.body?.tool ?? '');
-    if (!TOOLS.some((t) => t.id === id)) return bad(res, 'unknown tool');
+    if (!tools().some((t) => t.id === id)) return bad(res, 'unknown tool');
     world.revokeTool(id);
     return res.json({ ok: true, note: `${id} revoked at the issuer: even a fresh JIT credential for it is refused` });
   });

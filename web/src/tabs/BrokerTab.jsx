@@ -19,7 +19,7 @@ function Row({ r }) {
 }
 
 export default function BrokerTab({ catalog, history, setHistory, busy, setBusy, error, setError, onNotify, source }) {
-  const [tool, setTool] = useState(catalog?.tools?.[0]?.id ?? "get_balance");
+  const [tool, setTool] = useState(catalog?.tools?.[0]?.id ?? "");
   const [captureAgeS, setCaptureAgeS] = useState(3600);
   const [standing, setStanding] = useState(null);
   const [jit, setJit] = useState(null);
@@ -48,8 +48,16 @@ export default function BrokerTab({ catalog, history, setHistory, busy, setBusy,
     setBusy(false);
   };
   const tools = catalog?.tools ?? [];
+  const story = catalog?.story;
   return (
     <section aria-label="Credential broker" className="stack">
+      {story ? (
+        <div className="card" data-testid="story-card">
+          <h4>{story.brand}</h4>
+          <p>{story.captureStory}</p>
+          <p className="muted small">{Object.entries(story.toolNotes ?? {}).map(([id, note]) => `${id}: ${note}`).join(" · ")}</p>
+        </div>
+      ) : null}
       <div className="field">
         <label htmlFor="tool">Tool the agent is about to call</label>
         <select id="tool" value={tool} onChange={(e) => setTool(e.target.value)} data-testid="tool-pick">

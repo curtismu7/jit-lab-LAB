@@ -53,9 +53,9 @@
   ],
   "cards": [
     {
-      "id": "tool-get_balance",
-      "label": "get_balance",
-      "description": "scope checking:read",
+      "id": "tool-get_itinerary",
+      "label": "get_itinerary",
+      "description": "read the booked trip (scope itinerary:read)",
       "group": "try-it",
       "action": {
         "type": "route",
@@ -63,9 +63,9 @@
       }
     },
     {
-      "id": "tool-list_transactions",
-      "label": "list_transactions",
-      "description": "scope checking:read",
+      "id": "tool-get_member_profile",
+      "label": "get_member_profile",
+      "description": "read the SkyMiles member profile (scope loyalty:read)",
       "group": "try-it",
       "action": {
         "type": "route",
@@ -73,9 +73,9 @@
       }
     },
     {
-      "id": "tool-transfer",
-      "label": "transfer",
-      "description": "scope transfer:write",
+      "id": "tool-issue_refund",
+      "label": "issue_refund",
+      "description": "refund a cancelled fare (scope refund:write)",
       "group": "try-it",
       "action": {
         "type": "route",

@@ -1,22 +1,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import { cast } from '../src/cast.js';
+import * as castModule from '../src/cast.js';
 
-test('stories: three vertical packs, every {{token}} is defined by the cast + tools', () => {
-  const { verticals } = JSON.parse(fs.readFileSync(new URL('../data/stories.json', import.meta.url), 'utf8'));
-  assert.equal(Object.keys(verticals).length, 3);
-  const c = cast();
-  const defined = {
-    '{{cast.brand}}': c.brand, '{{cast.personName}}': c.personName, '{{cast.agentId}}': c.agentId, '{{cast.host}}': c.host,
-    '{{tool.get_balance}}': 'get_balance', '{{tool.list_transactions}}': 'list_transactions', '{{tool.transfer}}': 'transfer',
-  };
-  for (const [name, v] of Object.entries(verticals)) {
+const { VERTICALS, renderStory } = castModule;
+
+test('stories: four vertical packs, every {{token}} is defined by the pack cast + tools', () => {
+  assert.deepEqual(Object.keys(VERTICALS).sort(), ['airlines', 'banking', 'healthcare', 'retail']);
+  for (const [name, v] of Object.entries(VERTICALS)) {
+    const s = renderStory(name, v.cast);
     for (const field of ['brand', 'person', 'captureStory']) {
-      for (const [token, value] of Object.entries(defined)) {
-        if (String(v[field]).includes(token)) assert.ok(value !== undefined, `${name}/${field}: undefined token ${token}`);
-      }
+      assert.ok(!/\{\{/.test(s[field]), `${name}/${field}: undefined token in "${s[field]}"`);
+      assert.match(s[field], /\S/, `${name}/${field}: empty`);
     }
-    assert.match(v.captureStory, /\S/, `${name}: empty capture story`);
+    for (const t of s.tools) assert.ok(!/\{\{/.test(t), `${name}/tools: undefined token ${t}`);
+    assert.ok(Object.values(s.toolNotes).every((n) => /\S/.test(n)), `${name}: empty tool note`);
   }
+});
+
+test('stories: a token the pack cast or the tool list does not define is left in place (so the test above catches it)', () => {
+  const s = renderStory('banking', { brand: 'X' });
+  assert.match(s.person, /\{\{cast\.personName\}\}/);
+  assert.ok(Object.hasOwn(VERTICALS, 'airlines'));
+  assert.match(renderStory('airlines', VERTICALS.airlines.cast).captureStory, /get_itinerary/);
 });

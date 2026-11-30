@@ -59,6 +59,11 @@ input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; padding: 0; a
 .claims { width: 100%; border-collapse: collapse; }
 .claims th, .claims td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: anywhere; font-size: 14px; }
 .claims th[scope="row"] { white-space: nowrap; font-family: var(--font-mono); font-weight: 700; }
+/* The replay table scrolls inside itself at 375 wide instead of pushing the whole page sideways. */
+@media (max-width: 600px) {
+  .bakeoff { display: block; max-width: 100%; overflow-x: auto; }
+  .bakeoff th:last-child, .bakeoff td:last-child { min-width: 16rem; }
+}
 .claim--intent { background: var(--surface-2); box-shadow: inset 4px 0 0 var(--status-info); }
 
 .flow .react-flow { --xy-background-color-default: var(--surface); --xy-edge-stroke-default: var(--muted); --xy-edge-label-background-color-default: var(--surface); --xy-edge-label-color-default: var(--text); --xy-controls-button-background-color-default: var(--surface); --xy-controls-button-color-default: var(--text); --xy-controls-button-border-color-default: var(--border); --xy-controls-button-background-color-hover-default: var(--surface-2); --xy-background-pattern-dots-color-default: var(--border); }
