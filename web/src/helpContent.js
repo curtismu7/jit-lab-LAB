@@ -22,6 +22,6 @@ export const HELP_SECTIONS = [
   },
   {
     heading: "Mock vs Real honesty",
-    body: "The header badge says Mock or Real, with the detail spelled out: Mock means in-process mock issuer, no tenant contacted; Real means the standing-pattern credential comes from the configured issuer — the shared local PingFederate or your own PingOne tenant (claims and a sha256/8 hash only; no secrets are displayed). If Real is not configured the button is disabled with a how-to tooltip and switching answers 409. The JIT-vs-standing replay comparison runs identically in both modes; in Real mode it still uses the mock issuer for the JIT leg."
+    body: "The header badge says Mock or Real, with the detail spelled out: Mock means in-process mock issuer, no tenant contacted; Real means the standing-pattern credential comes from the configured issuer — the shared local PingFederate (claims and a sha256/8 hash only; no secrets are displayed). A PingOne tenant configured alone is blocked by the lab's network guard. If Real is not configured the button is disabled with a how-to tooltip and switching answers 409. The JIT-vs-standing replay comparison runs identically in both modes; in Real mode it still uses the mock issuer for the JIT leg."
   }
 ];

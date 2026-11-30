@@ -1,9 +1,9 @@
 import { test, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
-import App, { FALLBACK_BANNER } from "../App.jsx";
-import { mint, attack, revokeTool, requestModeSwitch } from "../lib/api.js";
+import App, { MODE_LINES } from "../App.jsx";
+import { mint, attack, revokeTool, requestModeSwitch, getInfo } from "../lib/api.js";
 
 vi.mock("../lib/api.js", () => ({
   getTalkTrack: vi.fn(async () => ({ talkTrack: [] })),
@@ -25,7 +25,7 @@ test("mint standing then jit: both cards render with their TTLs", async () => {
     : { kind, token: "tok2", claims: { scope: "itinerary:read", tool: "get_itinerary" }, ttlS: 300 });
   const user = userEvent.setup();
   render(<App />);
-  await screen.findByTestId("banner");
+  await screen.findByTestId("mode-badge");
   await user.click(screen.getByTestId("mint-standing"));
   await waitFor(() => expect(screen.getByTestId("standing-card")).toBeTruthy());
   await user.click(screen.getByTestId("mint-jit"));
@@ -40,7 +40,7 @@ test("the attack table shows standing accepted and jit refused at capture + 1 h"
     : { kind, tool: "get_itinerary", captureAgeS: 3600, accepted: false, why: "dead: the 300 s TTL expired 55 min before the replay." });
   const user = userEvent.setup();
   render(<App />);
-  await screen.findByTestId("banner");
+  await screen.findByTestId("mode-badge");
   await user.click(screen.getByTestId("attack-standing"));
   await user.click(screen.getByTestId("attack-jit"));
   await waitFor(() => expect(screen.getByTestId("attack-table")).toBeTruthy());
@@ -52,11 +52,24 @@ test("the attack table shows standing accepted and jit refused at capture + 1 h"
 
 test("rule 19: toggle present; Real disabled with the how-to when unconfigured", async () => {
   render(<App />);
-  await screen.findByTestId("banner");
+  await screen.findByTestId("mode-badge");
   const real = screen.getByRole("option", { name: "Real" });
   expect(real).toBeDisabled();
   expect(real.getAttribute("title")).toMatch(/PINGONE_ENVIRONMENT_ID/);
   expect(screen.getByTestId("mode-select").value).toBe("mock");
+});
+
+test("the Real-or-mock modal shows nothing while the mode is unknown, then says MOCK with the lab's own line, and the old banner is gone", async () => {
+  render(<App />);
+  expect(screen.queryByTestId("mode-modal")).toBeNull(); // the catalog and info are still loading: no guessed MOCK
+  await screen.findByTestId("mode-badge");
+  const modal = await screen.findByTestId("mode-modal");
+  expect(modal).toHaveAttribute("data-mode", "mock");
+  expect(modal).toHaveTextContent(/MOCK/);
+  expect(modal).toHaveTextContent(MODE_LINES.mock);
+  expect(modal).toHaveTextContent(/SIMULATED: in-process mock issuer and mock API/);
+  expect(screen.queryByTestId("banner")).toBeNull();
+  expect(document.querySelector(".banner")).toBeNull();
 });
 
 test("the default page shows the AirGuard Airlines story and no other brand", async () => {
@@ -68,6 +81,35 @@ test("the default page shows the AirGuard Airlines story and no other brand", as
   expect(document.body.textContent).not.toMatch(/Fabrikam|Alex Person|Meridian|Northwind|Contoso|Harbor|Vellum|Bank\b/);
 });
 
-test("fallback banner mentions simulation", () => {
-  expect(FALLBACK_BANNER).toMatch(/SIMULATED/i);
+test("Got it closes the modal for the session, and it stays closed after a remount", async () => {
+  const { unmount } = render(<App />);
+  fireEvent.click(await screen.findByTestId("mode-modal-ok"));
+  expect(screen.queryByTestId("mode-modal")).toBeNull();
+  unmount();
+  render(<App />);
+  await screen.findByTestId("mode-badge");
+  expect(screen.queryByTestId("mode-modal")).toBeNull();
 });
+
+test("a failed /api/info leaves the modal closed", async () => {
+  getInfo.mockRejectedValueOnce(new Error("down"));
+  render(<App />);
+  await screen.findByRole("alert");
+  expect(screen.queryByTestId("mode-modal")).toBeNull();
+});
+
+test("a lab in Real shows nothing until /api/info answers, then REAL, and the REAL line says what stays mock", async () => {
+  let release; const held = new Promise((r) => { release = r; });
+  getInfo.mockImplementationOnce(() => held);
+  render(<App />);
+  expect(screen.queryByTestId("mode-modal")).toBeNull();
+  release({ source: "real", realAvailable: true, realReason: null, banner: "B" });
+  await waitFor(() => expect(screen.getByTestId("mode-modal")).toHaveAttribute("data-mode", "real"));
+  const modal = screen.getByTestId("mode-modal");
+  expect(modal).toHaveTextContent(/REAL/);
+  expect(modal).toHaveTextContent(MODE_LINES.real);
+  expect(modal).toHaveTextContent(/sha256\/8 hash/);
+  expect(modal).toHaveTextContent(/network guard/);
+  expect(modal).toHaveTextContent(/the JIT credential stay mock/);
+});
+

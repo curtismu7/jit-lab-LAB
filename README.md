@@ -12,7 +12,7 @@ The page tells its story as **AirGuard Airlines**, a fictional airline (vertical
 
 ## What is simulated
 
-**Everything here is SIMULATED.** In Mock mode: in-process mock issuer (HS256 fixture key) and mock API; every token is mock and labelled; the replay clock is deterministic (no sleeping). Real mode mints the standing-pattern credential from your own PingOne tenant (claims and a sha256/8 hash only). The banner on every page says so.
+**Everything here is SIMULATED.** In Mock mode: in-process mock issuer (HS256 fixture key) and mock API; every token is mock and labelled; the replay clock is deterministic (no sleeping). Real mode mints the standing-pattern credential from the shared local PingFederate (claims and a sha256/8 hash only); a PingOne tenant configured alone is blocked by the lab's network guard. The MOCK or REAL modal that opens the page says so.
 
 ## Run from a clone
 
@@ -31,7 +31,7 @@ Endpoints: `GET /api/health`, `GET /api/catalog`, `POST /api/mint`, `POST /api/a
 Real mode reads the ONE shared settings file `~/Development/.env`. Two issuers, first match wins:
 
 1. **Shared local PingFederate (rule 20)** — `JIT_LAB_PF_CLIENT_SECRET` (client `jit-lab-agent`, scope `agent:invoke:identity`; the one-time recipe is in the `ping-shared` README). Probed, reused, never spawned.
-2. **Your PingOne tenant** — `PINGONE_ENVIRONMENT_ID` + Worker client id + secret.
+2. **Your PingOne tenant** — `PINGONE_ENVIRONMENT_ID` + Worker client id + secret. Today the runtime netguard allows only the shared PingFederate host, so this path makes the Real button selectable but Mint answers 502 "network blocked: auth.pingone.com".
 
 With neither set the Real button is disabled with a how-to tooltip and Mock answers everything. See `.env.example`.
 
