@@ -53,10 +53,10 @@ test("the attack table shows standing accepted and jit refused at capture + 1 h"
 test("rule 19: toggle present; Real disabled with the how-to when unconfigured", async () => {
   render(<App />);
   await screen.findByTestId("mode-badge");
-  const real = screen.getByRole("option", { name: "Real" });
-  expect(real).toBeDisabled();
+  const real = screen.getByTestId("mode-real");
+  expect(real).toHaveAttribute("aria-disabled", "true");
   expect(real.getAttribute("title")).toMatch(/PINGONE_ENVIRONMENT_ID/);
-  expect(screen.getByTestId("mode-select").value).toBe("mock");
+  expect(screen.getByTestId("mode-mock")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the Real-or-mock modal shows nothing while the mode is unknown, then says MOCK with the lab's own line, and the old banner is gone", async () => {
