@@ -51,6 +51,7 @@ export default function App() {
   const [error, setError] = useState(null);
   const [announce, setAnnounce] = useState("");
   const [tab, setTab] = useState(() => hashParts().tab);
+  const [resetKey, setResetKey] = useState(0);
   useEffect(() => {
     const onHash = () => setTab(hashParts().tab);
     window.addEventListener("hashchange", onHash);
@@ -123,7 +124,7 @@ export default function App() {
           talkTrack={{ active: talkOpen, onToggle: () => setTalkOpen((v) => !v) }}
           help={{ onClick: () => setHelpOpen(true), title: "What this lab is, and what is simulated" }}
           version={LAB_VERSION}
-          onReset={async () => { await resetServer(); setHistory([]); setAnnounce("Reset."); }}
+          onReset={async () => { await resetServer(); setHistory([]); setResetKey((k) => k + 1); setAnnounce("Reset: the conversation and the lab's state are cleared."); }}
         >
           <ShelfLink />
           <VerifyMark id="jit-lab" />
@@ -138,7 +139,7 @@ export default function App() {
             onNotify={setAnnounce} source={info?.source}
           />
         ) : (
-          <AgentRunTab catalog={catalog} />
+          <AgentRunTab catalog={catalog} resetKey={resetKey} />
         )}
       </main>
       <footer><p className="muted small">A captured credential is the question: how long does it stay useful? Standing: days. JIT: minutes. The tools table shows who is holding what right now.</p></footer>

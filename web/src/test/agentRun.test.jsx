@@ -108,6 +108,23 @@ describe("AgentRunTab: the agent is a chat (criterion 21)", () => {
     expect(calls.some((c) => c.url === "/api/mint" || c.url === "/api/attack")).toBe(false);
   });
 
+  it("Reset empties the chat: turns, run, selection and tried-prompts are all cleared (a clean slate)", async () => {
+    const calls = mockApi();
+    const { rerender } = render(<AgentRunTab />);
+    await ready();
+    await type("show my trip");
+    await waitFor(() => expect(screen.getAllByTestId("turn").length).toBeGreaterThan(0));
+    // the lab clears its state and re-mounts the tab with resetKey bumped (what App's onReset does)
+    rerender(<AgentRunTab resetKey={1} />);
+    await waitFor(() => expect(screen.queryByTestId("turn")).toBeNull());
+    expect(screen.queryByTestId("verdict-banner")).toBeNull();
+    expect(screen.getByTestId("evidence-count")).toHaveTextContent("nothing run yet");
+    // the composer history is cleared too: an Up arrow must not recall the pre-Reset prompt
+    const box = screen.getByTestId("composer-input");
+    fireEvent.keyDown(box, { key: "ArrowUp" });
+    expect(box.value).toBe("");
+  });
+
   it("a chip pick runs its case with the visitor's words as the turn", async () => {
     mockApi();
     render(<AgentRunTab />);

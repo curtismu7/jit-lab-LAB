@@ -14,6 +14,9 @@ import { governanceOf } from "./agent-run/governance.js";
 import { Json } from "./components/JsonPane.jsx";
 import { getCatalog, getInfo, mint, attack, revokeTool, requestModeSwitch, resetServer } from "./lib/api.js";
 
+// resetKey: the component re-shows a clean slate when the lab's Reset clears it (an owner's
+// "start over" must empty the chat: turns, run, selection, tried-prompts history).
+
 const TTL = (s) => (s >= 86400 ? `${Math.round(s / 86400)} days` : `${s}s`);
 const toolLabel = (id) => String(id ?? "").replace(/_/g, " ");
 
@@ -77,7 +80,7 @@ function hopsForReplay(runs, said) {
   return hops;
 }
 
-export default function AgentRunTab({ catalog: catalogProp }) {
+export default function AgentRunTab({ catalog: catalogProp, resetKey = 0 }) {
   const [catalog, setCatalog] = useState(catalogProp ?? null);
   const [turns, setTurns] = useState([]);
   const [run, setRun] = useState({ hops: [], key: 0 });
@@ -86,6 +89,13 @@ export default function AgentRunTab({ catalog: catalogProp }) {
   const [source, setSource] = useState("mock");
   const live = useRevealedHops({ hops: run.hops, runKey: run.key });
   useEffect(() => { if (live.last) setSelected(live.last.n); }, [live.revealed, run.key]); // the newest hop follows the reveal
+
+  // Reset (the header button): the lab clears its server state, then bumps resetKey; the chat
+  // starts over on a clean slate — turns, run, selection and the tried-prompts history all go.
+  useEffect(() => {
+    if (!resetKey) return;
+    setTurns([]); setRun({ hops: [], key: 0 }); setSelected(null);
+  }, [resetKey]);
 
   useEffect(() => { if (!catalogProp) getCatalog().then(setCatalog).catch(() => {}); }, [catalogProp]);
 
@@ -152,6 +162,7 @@ export default function AgentRunTab({ catalog: catalogProp }) {
   const last = turns[turns.length - 1];
   const reply = live.done ? last : null;
   const working = live.playing || Boolean(last?.working);
+  const composer = { kind: "chat", onSubmit: say, running: working, maxLength: 400, placeholder: "Type what the passenger would say" };
   return (
     <AgentRunLayout
       agent={<AgentColumn
@@ -163,11 +174,11 @@ export default function AgentRunTab({ catalog: catalogProp }) {
         scrollKey={last?.id}
         chips={{ label: "What to type", items: chips.map((c) => ({ id: c.kind, text: c.text, stops: c.kind === "replay", onPick: () => say(c.text) })) }}
         picker={{ heading: "All prompts", label: "All prompts", groups: pickerGroups }}
-        composer={{ kind: "chat", onSubmit: say, running: working, maxLength: 400, placeholder: "Type what the passenger would say" }}
+        composer={composer}
       />}
       evidence={<EvidenceColumn
         hops={run.hops} shown={live.shown} started={live.revealed > 0} selected={selected} onSelect={setSelected} onCloseDetail={() => setSelected(null)}
-        working={live.playing} JsonView={Json} onReplay={live.replay} saveTurns={turns.slice(-1)}
+        working={live.playing} JsonView={Json} onReplay={live.replay} saveTurns={turns.slice(-1)} runKey={run.key}
         decision={reply && reply.outcome ? { outcome: reply.outcome, text: reply.text } : null}
       />}
     />
