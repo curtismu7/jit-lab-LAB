@@ -1,0 +1,151 @@
+// Chat-driver conversion tests (docs/CHAT-DRIVER-SWEEP.md wave 3, jit-lab-LAB row):
+// criterion 21 — the agent is a chat and the landing view. The three fleet prompts map to the
+// lab's own engine calls; the reply is derived from each run's data (nothing invented); text the
+// lab cannot act on gets the agent's question and sends nothing.
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import AgentRunTab, { promptOf, caseFor } from "../AgentRunTab.jsx";
+
+const CATALOG = {
+  banner: "SIMULATED", source: "mock",
+  story: { brand: "AirGuard Airlines", captureStory: "Emma asks the agent…" },
+  tools: [
+    { id: "get_itinerary", scope: "itinerary:read" },
+    { id: "get_member_profile", scope: "loyalty:read" },
+    { id: "issue_refund", scope: "refund:write" },
+  ],
+  standingTtlS: 2592000, jitTtlS: 300, workspaceId: "default",
+};
+
+const MINT = (kind) => ({
+  kind, reused: kind === "standing", ttlS: kind === "standing" ? 2592000 : 300,
+  token: "mock.jwt.token", claims: { scope: kind === "standing" ? "a b c" : "refund:write", tool: "issue_refund" },
+});
+const ATTACK = (kind, accepted) => ({
+  kind, tool: "issue_refund", captureAgeS: 3600, accepted,
+  why: accepted ? "still valid: 30 days remain" : "dead: the 300 s TTL expired 55 min before the replay.",
+});
+
+function mockApi(over = {}) {
+  const calls = [];
+  globalThis.fetch = vi.fn(async (url, init) => {
+    const clean = String(url).split("?")[0];
+    const body = init?.body ? JSON.parse(init.body) : null;
+    calls.push({ url: clean, body });
+    if (clean === "/api/catalog") return ok(CATALOG);
+    if (clean === "/api/info") return ok({ source: "mock", banner: "SIMULATED", realAvailable: false, realReason: "x" });
+    if (clean === "/api/mint") return ok({ banner: "S", source: "mock", ...MINT(body.kind) });
+    if (clean === "/api/attack") return ok({ banner: "S", source: "mock", ...ATTACK(body.kind, over.accepted ?? false) });
+    if (clean === "/api/revoke-tool") return ok({ ok: true, note: "revoked" });
+    if (clean === "/api/talk") return ok({ talkTrack: [] });
+    return ok({});
+  });
+  return calls;
+}
+const ok = (body) => ({ ok: true, status: 200, json: async () => body });
+
+const ready = () => waitFor(() => expect(screen.getByTestId("composer-input")).toBeInTheDocument());
+const type = async (text) => {
+  const box = screen.getByTestId("composer-input");
+  fireEvent.change(box, { target: { value: text } });
+  fireEvent.submit(box.closest("form") ?? box);
+};
+
+describe("AgentRunTab: the agent is a chat (criterion 21)", () => {
+  beforeEach(() => { mockApi(); window.location.hash = ""; });
+  it("opens as the landing view: greeting, composer with Send, and no Run button", async () => {
+    render(<AgentRunTab />);
+    await ready();
+    expect(screen.getByTestId("agent-column")).toBeInTheDocument();
+    expect(screen.getByTestId("composer-input")).toBeInTheDocument();
+    expect(screen.getByTestId("composer-send")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^run\b/i })).toBeNull();
+    expect(screen.getAllByText(/passenger-chat-agent/i).length).toBeGreaterThan(0);
+  });
+
+  it("the three fleet prompts are offered as chips/picker items in the agent's words", async () => {
+    render(<AgentRunTab />);
+    await ready();
+    for (const words of ["Show my trip", "Refund my fare", "Replay that credential an hour later"]) {
+      expect(screen.getAllByText(new RegExp(words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("typed 'show my trip' mints JIT for the itinerary tool and answers from the run", async () => {
+    const calls = mockApi();
+    render(<AgentRunTab />);
+    await ready();
+    await type("show my trip");
+    await waitFor(() => expect(calls.some((c) => c.url === "/api/mint" && c.body.kind === "jit")).toBe(true));
+    await waitFor(() => expect(screen.getAllByTestId("turn-answer-text").length).toBeGreaterThan(0));
+    expect(screen.getAllByTestId("turn-answer-text")[0]).toHaveTextContent(/JIT credential for get_itinerary/);
+  });
+
+  it("typed 'refund my fare' mints JIT for issue_refund and replays it fresh (accepted)", async () => {
+    const calls = mockApi({ accepted: true });
+    render(<AgentRunTab />);
+    await ready();
+    await type("refund my fare");
+    await waitFor(() => expect(calls.some((c) => c.url === "/api/mint" && c.body.kind === "jit")).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.url === "/api/attack" && c.body.kind === "jit" && c.body.captureAgeS === 0)).toBe(true));
+    await waitFor(() => expect(screen.getAllByText(/accepted/i).length).toBeGreaterThan(0));
+  });
+
+  it("typed 'replay that credential an hour later' replays standing + JIT at 3600 s", async () => {
+    const calls = mockApi();
+    render(<AgentRunTab />);
+    await ready();
+    await type("replay that credential an hour later");
+    await waitFor(() => expect(calls.filter((c) => c.url === "/api/attack" && c.body.captureAgeS === 3600).length).toBe(2));
+  });
+
+  it("text the lab cannot act on gets a question and sends nothing", async () => {
+    const calls = mockApi();
+    render(<AgentRunTab />);
+    await ready();
+    await type("what is the weather in Denver");
+    await waitFor(() => expect(screen.getAllByText(/how long|captured|replay|credential/i).length).toBeGreaterThan(0));
+    expect(calls.some((c) => c.url === "/api/mint" || c.url === "/api/attack")).toBe(false);
+  });
+
+  it("Reset empties the chat: turns, run, selection and tried-prompts are all cleared (a clean slate)", async () => {
+    const calls = mockApi();
+    const { rerender } = render(<AgentRunTab />);
+    await ready();
+    await type("show my trip");
+    await waitFor(() => expect(screen.getAllByTestId("turn").length).toBeGreaterThan(0));
+    // the lab clears its state and re-mounts the tab with resetKey bumped (what App's onReset does)
+    rerender(<AgentRunTab resetKey={1} />);
+    await waitFor(() => expect(screen.queryByTestId("turn")).toBeNull());
+    expect(screen.queryByTestId("verdict-banner")).toBeNull();
+    expect(screen.getByTestId("evidence-count")).toHaveTextContent("nothing run yet");
+    // the composer history is cleared too: an Up arrow must not recall the pre-Reset prompt
+    const box = screen.getByTestId("composer-input");
+    fireEvent.keyDown(box, { key: "ArrowUp" });
+    expect(box.value).toBe("");
+  });
+
+  it("a chip pick runs its case with the visitor's words as the turn", async () => {
+    mockApi();
+    render(<AgentRunTab />);
+    await ready();
+    const chip = screen.getAllByText(/Show my trip/i)[0];
+    fireEvent.click(chip);
+    await waitFor(() => expect(screen.getAllByText(/show my trip/i).length).toBeGreaterThan(1));
+  });
+});
+
+describe("promptOf and caseFor (pure, pinned)", () => {
+  it("promptOf words each scenario from the agent's voice", () => {
+    expect(promptOf({ kind: "trip" })).toMatch(/show my trip/i);
+    expect(promptOf({ kind: "refund" })).toMatch(/refund my fare/i);
+    expect(promptOf({ kind: "replay" })).toMatch(/replay that credential an hour later/i);
+  });
+  it("caseFor maps typed text; two readings and unknown text return null", () => {
+    expect(caseFor("can you show my trip?")).toEqual({ kind: "trip" });
+    expect(caseFor("please refund my fare")).toEqual({ kind: "refund" });
+    expect(caseFor("replay it an hour later")).toEqual({ kind: "replay" });
+    expect(caseFor("refund $20 and refund $50")).toBeNull();
+    expect(caseFor("tell me a joke")).toBeNull();
+  });
+});
