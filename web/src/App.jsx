@@ -10,7 +10,19 @@ import VerifyMark from "./components/VerifyMark.jsx";
 // Opened from Customer Agent LAB (UC17 routes here): strip + header Back only. Nothing is preselected.
 import ReturnLink from "./return-link/ReturnLink.jsx";
 import BrokerTab from "./tabs/BrokerTab.jsx";
+import AgentRunTab from "./AgentRunTab.jsx";
 import ModeModal from "./mode-modal/ModeModal.jsx";
+
+// Tabs: "Agent run" is first and the default (standard criterion 21, chat-driver sweep); the
+// lab's broker keeps its tab, unchanged. Old hashes still open what they opened.
+const TABS = [
+  { id: "agent", label: "Agent run" },
+  { id: "broker", label: "Credential broker" },
+];
+const hashParts = () => {
+  const h = window.location.hash.replace("#", "");
+  return { tab: TABS.some((t) => t.id === h) ? h : "agent" };
+};
 
 const LAB_VERSION = (() => { try { return JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version || null; } catch { return null; } })();
 
@@ -38,6 +50,13 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [announce, setAnnounce] = useState("");
+  const [tab, setTab] = useState(() => hashParts().tab);
+  const [resetKey, setResetKey] = useState(0);
+  useEffect(() => {
+    const onHash = () => setTab(hashParts().tab);
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   const loadAll = useCallback(async () => {
     const [c, i] = await Promise.all([getCatalog(), getInfo()]);
@@ -95,7 +114,7 @@ export default function App() {
             : <span className="shell-badge" data-testid="mode-badge">Mock<span className="sr-only">: in-process mock issuer, no tenant contacted</span></span>}
         </span>
         <nav className="shell-nav" aria-label="Views">
-          <a href="#main" aria-current="page">Credential broker</a>
+          {TABS.map((t) => <a key={t.id} href={`#${t.id}`} aria-current={tab === t.id ? "page" : undefined}>{t.label}</a>)}
         </nav>
         <TopMenu
           mode={{ value: info?.source === "real" ? "real" : "mock", onChange: onMode, realAvailable: info ? info.realAvailable === true : null, realHint: info?.realReason || undefined }}
@@ -105,7 +124,7 @@ export default function App() {
           talkTrack={{ active: talkOpen, onToggle: () => setTalkOpen((v) => !v) }}
           help={{ onClick: () => setHelpOpen(true), title: "What this lab is, and what is simulated" }}
           version={LAB_VERSION}
-          onReset={async () => { await resetServer(); setHistory([]); setAnnounce("Reset."); }}
+          onReset={async () => { await resetServer(); setHistory([]); setResetKey((k) => k + 1); setAnnounce("Reset: the conversation and the lab's state are cleared."); }}
         >
           <ShelfLink />
           <VerifyMark id="jit-lab" />
@@ -113,11 +132,15 @@ export default function App() {
         </TopMenu>
       </header>
       <main className="page" id="main" tabIndex={-1}>
-        <BrokerTab
-          catalog={catalog} history={history} setHistory={setHistory}
-          busy={busy} setBusy={setBusy} error={error} setError={setError}
-          onNotify={setAnnounce} source={info?.source}
-        />
+        {tab === "broker" ? (
+          <BrokerTab
+            catalog={catalog} history={history} setHistory={setHistory}
+            busy={busy} setBusy={setBusy} error={error} setError={setError}
+            onNotify={setAnnounce} source={info?.source}
+          />
+        ) : (
+          <AgentRunTab catalog={catalog} resetKey={resetKey} />
+        )}
       </main>
       <footer><p className="muted small">A captured credential is the question: how long does it stay useful? Standing: days. JIT: minutes. The tools table shows who is holding what right now.</p></footer>
       <div aria-live="polite" className="visually-hidden">{announce}</div>

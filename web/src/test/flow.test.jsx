@@ -1,5 +1,5 @@
 import { test, expect, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import App, { MODE_LINES } from "../App.jsx";
@@ -24,6 +24,7 @@ test("mint standing then jit: both cards render with their TTLs", async () => {
     ? { kind, token: "tok", claims: { scope: "itinerary:read refund:write" }, ttlS: 2592000, reused: false }
     : { kind, token: "tok2", claims: { scope: "itinerary:read", tool: "get_itinerary" }, ttlS: 300 });
   const user = userEvent.setup();
+  window.location.hash = "#broker";
   render(<App />);
   await screen.findByTestId("mode-badge");
   await user.click(screen.getByTestId("mint-standing"));
@@ -39,6 +40,7 @@ test("the attack table shows standing accepted and jit refused at capture + 1 h"
     ? { kind, tool: "get_itinerary", captureAgeS: 3600, accepted: true, why: "still valid: 30 days remain." }
     : { kind, tool: "get_itinerary", captureAgeS: 3600, accepted: false, why: "dead: the 300 s TTL expired 55 min before the replay." });
   const user = userEvent.setup();
+  window.location.hash = "#broker";
   render(<App />);
   await screen.findByTestId("mode-badge");
   await user.click(screen.getByTestId("attack-standing"));
@@ -51,6 +53,7 @@ test("the attack table shows standing accepted and jit refused at capture + 1 h"
 });
 
 test("rule 19: toggle present; Real disabled with the how-to when unconfigured", async () => {
+  window.location.hash = "#broker";
   render(<App />);
   await screen.findByTestId("mode-badge");
   const real = screen.getByTestId("mode-real");
@@ -60,6 +63,7 @@ test("rule 19: toggle present; Real disabled with the how-to when unconfigured",
 });
 
 test("the Real-or-mock modal shows nothing while the mode is unknown, then says MOCK with the lab's own line, and the old banner is gone", async () => {
+  window.location.hash = "#broker";
   render(<App />);
   expect(screen.queryByTestId("mode-modal")).toBeNull(); // the catalog and info are still loading: no guessed MOCK
   await screen.findByTestId("mode-badge");
@@ -73,6 +77,7 @@ test("the Real-or-mock modal shows nothing while the mode is unknown, then says 
 });
 
 test("the default page shows the AirGuard Airlines story and no other brand", async () => {
+  window.location.hash = "#broker";
   render(<App />);
   const card = await screen.findByTestId("story-card");
   expect(card).toHaveTextContent("AirGuard Airlines");
@@ -82,10 +87,12 @@ test("the default page shows the AirGuard Airlines story and no other brand", as
 });
 
 test("Got it closes the modal for the session, and it stays closed after a remount", async () => {
-  const { unmount } = render(<App />);
+  window.location.hash = "#broker";
+  render(<App />);
   fireEvent.click(await screen.findByTestId("mode-modal-ok"));
   expect(screen.queryByTestId("mode-modal")).toBeNull();
-  unmount();
+  cleanup();
+  window.location.hash = "#broker";
   render(<App />);
   await screen.findByTestId("mode-badge");
   expect(screen.queryByTestId("mode-modal")).toBeNull();
@@ -93,6 +100,7 @@ test("Got it closes the modal for the session, and it stays closed after a remou
 
 test("a failed /api/info leaves the modal closed", async () => {
   getInfo.mockRejectedValueOnce(new Error("down"));
+  window.location.hash = "#broker";
   render(<App />);
   await screen.findByRole("alert");
   expect(screen.queryByTestId("mode-modal")).toBeNull();
@@ -101,6 +109,7 @@ test("a failed /api/info leaves the modal closed", async () => {
 test("a lab in Real shows nothing until /api/info answers, then REAL, and the REAL line says what stays mock", async () => {
   let release; const held = new Promise((r) => { release = r; });
   getInfo.mockImplementationOnce(() => held);
+  window.location.hash = "#broker";
   render(<App />);
   expect(screen.queryByTestId("mode-modal")).toBeNull();
   release({ source: "real", realAvailable: true, realReason: null, banner: "B" });
