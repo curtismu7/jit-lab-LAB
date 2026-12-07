@@ -44,7 +44,7 @@ test('content pack validation rejects a broken pack', () => {
   assert.ok(validatePack(pack).length > 0);
 });
 
-test('shelf entry matches the demo: id, provisional catalog E12, port, health path, loopback url, portable composeFile', () => {
+test('shelf entry matches the demo: id, provisional catalog D112, port, health path, loopback url, portable composeFile', () => {
   const [d] = JSON.parse(read('docs/shelf-entry.json')).demos;
   assert.equal(d.id, 'jit-lab');
   assert.equal(d.catalogId, 'D112');
@@ -102,8 +102,11 @@ test('hygiene: every host in every tracked text file is reserved, no keys or lit
   for (const f of tracked().filter((x) => !/\.(png|ico|woff2?)$/.test(x) && !x.startsWith('node_modules/'))) {
     const text = read(f);
     if (f !== 'scripts/repo.test.mjs') {
-      assert.deepEqual(scanHosts(text).filter((h) => !/^(www\.rfc-editor\.org|json-schema\.org|github\.com|raw\.githubusercontent\.com|www\.w3\.org|auth\.pingone\.com|api\.pingone\.com|0\.0\.0\.0|192\.0\.2\.\d+|localhost.*|127\.0\.0\.1.*|local\.ping-devops\.com|modelcontextprotocol\.io|openid\.net|docs\.oasis-open\.org|a2a-protocol\.org|gitlab\.com|u:?$|\d+(?:\.\d+){1,3}$|motion@?.*)$/.test(h) && !h.includes('$')), [], `${f}: real host`);
-      assert.deepEqual(scanKeys(text).filter((k) => !/^sk-REAL/.test(k)), [], `${f}: key or literal JWT`); // sk-REAL-* in the vendored tests' hiding canaries is never shipped
+      assert.deepEqual(scanHosts(text).filter((h) => !/^(www\.rfc-editor\.org|json-schema\.org|github\.com|raw\.githubusercontent\.com|www\.w3\.org|auth\.pingone\.com|api\.pingone\.com|0\.0\.0\.0|192\.0\.2\.\d+|localhost.*|127\.0\.0\.1.*|local\.ping-devops\.com|modelcontextprotocol\.io|openid\.net|docs\.oasis-open\.org|a2a-protocol\.org|datatracker\.ietf\.org|personalagentprotocol\.org|www\.eclipse\.org|gitlab\.com|u:?$|\d+(?:\.\d+){1,3}$|motion@?.*)$/.test(h) && !h.includes('$')), [], `${f}: real host`);
+      // sk-REAL-* and this one deliberately malformed, undecodable canonical redaction fixture
+      // are test canaries, never shipped credentials. Name the fixture exactly, not a general eyJ allow.
+      const safeCanaries = ['web/src/agent-run/evidenceFive.test.jsx', 'web/src/agent-run/tokenChain.test.js'].includes(f) ? ['eyJub3Qg...(jwt)'] : [];
+      assert.deepEqual(scanKeys(text).filter((k) => !/^sk-REAL/.test(k) && !safeCanaries.includes(k)), [], `${f}: key or literal JWT`);
     }
     assert.ok(!/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/.test(text), `${f}: uuid-shaped id`);
     if (f !== 'scripts/repo.test.mjs') assert.ok(!/mermaid/i.test(text), `${f}: mermaid`);

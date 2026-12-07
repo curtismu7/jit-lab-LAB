@@ -34,21 +34,23 @@ describe("return link", () => {
     for (const [h, f] of pins) expect(createHash("sha256").update(fs.readFileSync(path.join(dir, f))).digest("hex"), f).toBe(h);
   });
 
-  it("?from=customer-agent: the strip shows, no banner, header Back in the shell bar TopMenu", async () => {
+  it("?from=customer-agent: one Back link in the standard shell, no duplicate strip", async () => {
     window.history.replaceState(null, "", "/?from=customer-agent&uc=UC17&vertical=banking");
     render(<App />);
-    const note = await screen.findByRole("note", NOTE);
-    expect(note.textContent).toContain("UC17");
+    const back = await screen.findByRole("link", { name: /Back to Customer Agent LAB/ });
+    expect(back).toBe(screen.getByTestId("return-link"));
+    expect(back).toHaveAttribute("href", "http://127.0.0.1:5603/?returned=jit-lab&uc=UC17");
+    expect(screen.getByTestId("shell-bar")).toContainElement(back);
+    expect(screen.queryByRole("note", NOTE)).toBeNull();
     expect(screen.queryByTestId("banner")).toBeNull();
-    expect(document.querySelector("header.shell-bar .top-menu button.return-link--header")).not.toBeNull();
-    expect(screen.getAllByRole("button", { name: /Back to Customer Agent LAB/ })).toHaveLength(2);
+    expect(await screen.findByTestId("mode-notice")).toHaveTextContent("B");
   });
 
   it("no from, an unknown from or a bad id: no strip, no button", async () => {
     for (const q of ["/", "/?from=elsewhere&uc=UC17", "/?from=customer-agent&uc=%3Cb%3E", "/?from=customer-agent&uc=UC17&vertical=a%20b"]) {
       window.history.replaceState(null, "", q);
       render(<App />);
-      await screen.findByTestId("mode-badge");
+      await screen.findByTestId("mode-seg");
       await screen.findByRole("heading", { level: 1 });
       expect(screen.queryByRole("button", { name: /Back to/ })).toBeNull();
       expect(screen.queryByRole("note")).toBeNull();

@@ -1,35 +1,35 @@
 // Preflight: the same checks GET /api/health reports from, plus whether the port is free.
-// Prints only pass/fail lines, never the value of a setting. Exit 1 on any failure. Needs no network.
+// Prints only pass/fail lines, never the value of a setting. Exit 1 on any failure.
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { installNetguard } from '../server/src/netguard.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// Settings: this lab reads nothing from the shared settings file (no tenant, no credentials). PORT and JITL_BIND come from the shell.
-installNetguard(); // the doctor makes no outbound call either
+// Settings are reported, never verified with a mint unless the owner explicitly requests it.
+installNetguard(); // the default doctor makes no outbound call
 
 const { runChecks } = await import(pathToFileURL(path.join(root, 'server/src/doctor.js')));
 let failed = 0;
 const report = (level, name, detail) => { if (level === 'fail') failed++; console.log(`${level.toUpperCase().padEnd(4)}  ${name}: ${detail}`); };
 for (const c of await runChecks()) report(c.level, c.id, c.detail);
 
-// A real cycle through the HTTP layer, in this process, on an ephemeral loopback port: health answers, Live is refused, a scenario runs as written.
+// The HTTP cycle is always Mock and isolated: no settings file or ambient issuer variable is read.
 try {
-  const { createApp, startHttpServer } = await import(pathToFileURL(path.join(root, 'server/src/app.js')));
+  const { createApp } = await import(pathToFileURL(path.join(root, 'server/src/app.js')));
   const { createHealth } = await import(pathToFileURL(path.join(root, 'server/src/health.js')));
   const { createMode } = await import(pathToFileURL(path.join(root, 'server/src/mode.js')));
-  const health = createHealth({ intervalMs: 3_600_000 });
+  const scrubbed = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(JIT_LAB_PF_|PINGONE_)/.test(k)));
+  const isolatedHome = '/nonexistent-jit-doctor';
+  const isolatedEnv = { ...scrubbed, HOME: isolatedHome, STANDALONE_ENV: `${isolatedHome}/none.env` };
+  const health = createHealth({ intervalMs: 3_600_000, runChecks: () => runChecks({ env: isolatedEnv }) });
   await health.ready;
-  // The cycle is asserted with Real unconfigured (a scrubbed env): the 409 + how-to contract is
-  // checked without touching the owner's credentials. Real-mode mint is proven separately below.
-  const scrubbed = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(JIT_LAB_PF|PINGONE_)/.test(k)));
-  const app = createApp({ health, mode: createMode({ env: scrubbed, forceMock: true }) });
+  const app = createApp({ health, mode: createMode({ env: isolatedEnv, forceMock: true }), env: isolatedEnv, sharedEnv: () => ({}) });
   const server = app.listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
-  const url = `http://127.0.0.1:${server.address().port}/`;
+  const base = `http://127.0.0.1:${server.address().port}`;
   try {
-    const base = url.replace(/\/$/, ''); const h = { 'content-type': 'application/json', origin: base };
+    const h = { 'content-type': 'application/json', origin: base };
     const hj = await (await fetch(`${base}/api/health`)).json();
     const s = await (await fetch(`${base}/api/attack`, { method: 'POST', headers: h, body: JSON.stringify({ kind: 'standing', captureAgeS: 3600 }) })).json();
     const j = await (await fetch(`${base}/api/attack`, { method: 'POST', headers: h, body: JSON.stringify({ kind: 'jit', captureAgeS: 3600 }) })).json();
@@ -39,7 +39,7 @@ try {
     const mode = await (await fetch(`${base}/api/mode`, { method: 'POST', headers: h, body: JSON.stringify({ source: 'mock' }) })).json();
     const ok = hj.schema === 'demo-health/1' && hj.state === 'ready' && s.accepted === true && j.accepted === false
       && refused && /Real mode is not configured/.test(realReason) && mode.source === 'mock' && mode.realAvailable === false;
-    report(ok ? 'pass' : 'fail', 'http-cycle', ok ? 'health is demo-health/1 and ready, the replay comparison behaves as written (standing accepted, JIT dead at capture + 1 h), Real is refused with the how-to (409) and the toggle returns to Mock; Real mint is proven separately (doctor mode check).' : 'the HTTP cycle did not behave as written');
+    report(ok ? 'pass' : 'fail', 'http-cycle', ok ? 'health is demo-health/1 and ready, the replay comparison behaves as written (standing accepted, JIT dead at capture + 1 h), Real is refused with the how-to (409) and the toggle returns to Mock; no Real mint is made by the doctor.' : 'the HTTP cycle did not behave as written');
   } finally { health.stop(); await new Promise((res) => server.close(res)); }
 } catch { report('fail', 'http-cycle', 'the HTTP cycle could not run'); }
 

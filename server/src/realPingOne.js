@@ -4,37 +4,16 @@
 // The JIT pattern is mock-only teaching: per-call tool-bound minting is the lab's own broker.
 import { loadSharedEnv } from './env.js';
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import https from 'node:https';
-
-// The shared local PingFederate presents a mkcert-signed cert; Node does not read the macOS keychain,
-// so pin the CA file (default: the mkcert root; override JIT_LAB_PF_CA). Loopback only (netguard).
-const pfAgent = (env) => {
-  const caPath = env.JIT_LAB_PF_CA || `${process.env.HOME}/Library/Application Support/mkcert/rootCA.pem`;
-  const ca = fs.existsSync(caPath) ? fs.readFileSync(caPath) : undefined;
-  return new https.Agent({ ca, rejectUnauthorized: Boolean(ca) });
-};
-
-// The guarded fetch (netguard) forwards to global fetch, which ignores init.agent; the POST
-// goes through https.request so the CA-pinned agent is honored. Loopback only (netguard).
-const postForm = (url, { headers, body, agent }) => new Promise((resolve, reject) => {
-  const u = new URL(url);
-  const req = https.request(u, { method: 'POST', headers, agent }, (res) => {
-    let data = '';
-    res.on('data', (c) => { data += c; });
-    res.on('end', () => resolve({ status: res.statusCode, ok: res.statusCode >= 200 && res.statusCode < 300, json: async () => { try { return JSON.parse(data || '{}'); } catch { return {}; } } }));
-  });
-  req.on('error', reject);
-  req.end(body);
-});
 
 const form = (obj) => new URLSearchParams(obj).toString();
 
 // Real via the SHARED local PingFederate (rule 20: probe, reuse, never spawn a second one).
 // The client `jit-lab-agent` is created once by the ping-shared README recipe; its secret
 // lives in ~/Development/.env (JIT_LAB_PF_CLIENT_SECRET) and is never printed or committed.
-export async function realSharedPingFederate({ fetchFn = fetch, env = process.env } = {}) {
-  const e = { ...env, ...loadSharedEnv() };
+export async function realSharedPingFederate({ post, env, sharedEnv = loadSharedEnv } = {}) {
+  const { pfAgent, postForm } = post ? {} : await import('./realTransport.js');
+  const request = post || postForm;
+  const e = env ?? { ...sharedEnv(), ...process.env };
   const clientId = e.JIT_LAB_PF_CLIENT_ID || 'jit-lab-agent';
   const secret = e.JIT_LAB_PF_CLIENT_SECRET;
   if (!secret) {
@@ -42,8 +21,8 @@ export async function realSharedPingFederate({ fetchFn = fetch, env = process.en
     err.status = 409; throw err;
   }
   const engine = e.JIT_LAB_PF_ENGINE || 'https://local.ping-devops.com:9031';
-  const r = await postForm(`${engine}/as/token.oauth2`, {
-    agent: pfAgent(e),
+  const r = await request(`${engine}/as/token.oauth2`, {
+    agent: post ? undefined : pfAgent(e),
     headers: { 'content-type': 'application/x-www-form-urlencoded', authorization: `Basic ${Buffer.from(`${clientId}:${secret}`).toString('base64')}` },
     body: form({ grant_type: 'client_credentials', scope: e.JIT_LAB_PF_SCOPE || 'agent:invoke:identity' }),
   });
@@ -58,8 +37,8 @@ export async function realSharedPingFederate({ fetchFn = fetch, env = process.en
   };
 }
 
-export async function realStanding({ fetchFn = fetch, env = process.env } = {}) {
-  const e = { ...env, ...loadSharedEnv() };
+export async function realStanding({ fetchFn = fetch, env, sharedEnv = loadSharedEnv } = {}) {
+  const e = env ?? { ...sharedEnv(), ...process.env };
   const envId = e.PINGONE_ENVIRONMENT_ID;
   const clientId = e.PINGONE_WORKER_CLIENT_ID || e.PINGONE_WORKER_ID;
   const secret = e.PINGONE_WORKER_CLIENT_SECRET || e.PINGONE_WORKER_SECRET;

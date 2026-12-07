@@ -69,11 +69,14 @@ export function createWorld() {
       const vFresh = verifier(token, { aud: claims.aud });
       const revokedTool = kind === 'jit' && state.revokedTools.has(tool.id);
       const accepted = kind === 'standing' ? vFresh.ok : (v.ok && !revokedTool);
+      const expiredByS = Math.max(0, captureAgeS - JIT_TTL_S);
+      const expired = `the 300 s TTL expired ${Math.round(expiredByS / 60)} min before the replay`;
+      const freshButRevoked = 'the tool was revoked while the credential was still within its 300 s TTL';
       const why = kind === 'standing'
         ? 'still valid: 30 days remain. This is the standing risk - the captured credential is as good as the original.'
         : revokedTool
-          ? `dead twice over: the 300 s TTL expired ${Math.round((captureAgeS - JIT_TTL_S) / 60)} min before the replay, and the tool was revoked.`
-          : `dead: the 300 s TTL expired ${Math.round((captureAgeS - JIT_TTL_S) / 60)} min before the replay.`;
+          ? expiredByS ? `dead twice over: ${expired}, and the tool was revoked.` : `refused: ${freshButRevoked}.`
+          : `dead: ${expired}.`;
       const run = { kind, tool: tool.id, captureAgeS, accepted, why, capturedExp: claims.exp, replayedAt: claims.iat + captureAgeS };
       state.runs.push(run);
       return run;

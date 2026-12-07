@@ -27,7 +27,7 @@ test("mint standing then jit: both cards render with their TTLs", async () => {
   const user = userEvent.setup();
   window.location.hash = "#broker";
   render(<App />);
-  await screen.findByTestId("mode-badge");
+  await screen.findByTestId("mode-seg");
   await user.click(screen.getByTestId("mint-standing"));
   await waitFor(() => expect(screen.getByTestId("standing-card")).toBeTruthy());
   await user.click(screen.getByTestId("mint-jit"));
@@ -43,7 +43,7 @@ test("the attack table shows standing accepted and jit refused at capture + 1 h"
   const user = userEvent.setup();
   window.location.hash = "#broker";
   render(<App />);
-  await screen.findByTestId("mode-badge");
+  await screen.findByTestId("mode-seg");
   await user.click(screen.getByTestId("attack-standing"));
   await user.click(screen.getByTestId("attack-jit"));
   await waitFor(() => expect(screen.getByTestId("attack-table")).toBeTruthy());
@@ -56,7 +56,7 @@ test("the attack table shows standing accepted and jit refused at capture + 1 h"
 test("rule 19: toggle present; Real disabled with the how-to when unconfigured", async () => {
   window.location.hash = "#broker";
   render(<App />);
-  await screen.findByTestId("mode-badge");
+  await screen.findByTestId("mode-seg");
   const real = screen.getByTestId("mode-real");
   expect(real).toHaveAttribute("aria-disabled", "true");
   expect(real.getAttribute("title")).toMatch(/PINGONE_ENVIRONMENT_ID/);
@@ -67,7 +67,7 @@ test("the Real-or-mock modal shows nothing while the mode is unknown, then says 
   window.location.hash = "#broker";
   render(<App />);
   expect(screen.queryByTestId("mode-modal")).toBeNull(); // the catalog and info are still loading: no guessed MOCK
-  await screen.findByTestId("mode-badge");
+  await screen.findByTestId("mode-seg");
   const modal = await screen.findByTestId("mode-modal");
   expect(modal).toHaveAttribute("data-mode", "mock");
   expect(modal).toHaveTextContent(/MOCK/);
@@ -95,7 +95,7 @@ test("Got it closes the modal for the session, and it stays closed after a remou
   cleanup();
   window.location.hash = "#broker";
   render(<App />);
-  await screen.findByTestId("mode-badge");
+  await screen.findByTestId("mode-seg");
   expect(screen.queryByTestId("mode-modal")).toBeNull();
 });
 

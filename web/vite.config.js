@@ -9,5 +9,9 @@ export default defineConfig({
   plugins: [react()],
   server: { host: "127.0.0.1", port: Number(process.env.VITE_PORT) || 7571, strictPort: true, proxy: { "/api": api } },
   // The server core (real mock AS, gateway and runner) is loaded by Node itself in tests, so its data files resolve normally.
-  test: { environment: "jsdom", globals: true, setupFiles: "./src/testSetup.js", server: { deps: { external: [/\/server\/src\//] } } },
+  test: {
+    environment: "jsdom", globals: true, setupFiles: "./src/testSetup.js", server: { deps: { external: [/\/server\/src\//] } },
+    // Story's pure Node tests run under Node itself, with the test layout the kit expects.
+    include: ["src/**/*.test.{js,jsx}"],
+  },
 });

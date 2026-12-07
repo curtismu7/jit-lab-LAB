@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "JEV Decision Model lab (C22): replay a captured access token through a mock gateway and see what stops it: nothing (bearer), audience binding, DPoP (RFC 9449), or mTLS certificate binding (RFC 8705, simulated). Mock only: in-process, no tenant, no outbound network.",
+  "description": "Compare a 30-day standing agent credential with a 300-second tool-bound JIT credential: mint, replay after capture, and revoke the tool. Mock, or a redacted Real standing credential from the configured issuer.",
   "license": "MIT",
   "workspaces": [
     "server",
@@ -16,7 +16,7 @@
     "start": "npm start -w server",
     "dev": "npm run dev -w server",
     "build": "npm run build -w web",
-    "test": "npm test -w server && npm test -w web && node --test scripts/*.test.mjs",
+    "test": "npm test -w server && npm test -w web && node --test web/src/story/*.test.mjs scripts/*.test.mjs",
     "doctor": "node scripts/doctor.mjs",
     "reset": "node scripts/reset.mjs",
     "content-pack": "node scripts/build-content-pack.mjs && node scripts/validate-content-pack.mjs",
