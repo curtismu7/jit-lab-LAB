@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useState } from "react";
 import fs from "node:fs";
-import TopMenu, { applyFontSize } from "./top-menu/TopMenu.jsx";
+import ShellBar from "./top-menu/ShellBar.jsx";
+import { applyFontSize } from "./top-menu/TopMenu.jsx";
 import { getCatalog, getInfo, requestModeSwitch, resetServer, getTalkTrack } from "./lib/api.js";
 import TalkTrackDialog from "./talk-track/TalkTrackDialog.jsx";
 import HelpDialog from "./help-dialog/HelpDialog.jsx";
 import { HELP_SECTIONS } from "./helpContent";
-import ShelfLink from "./components/ShelfLink.jsx";
 import VerifyMark from "./components/VerifyMark.jsx";
 // Opened from Customer Agent LAB (UC17 routes here): strip + header Back only. Nothing is preselected.
 import ReturnLink from "./return-link/ReturnLink.jsx";
+import { returnLinkFor } from "./return-link/returnTargets.js";
 import BrokerTab from "./tabs/BrokerTab.jsx";
 import AgentRunTab from "./AgentRunTab.jsx";
 import ModeModal from "./mode-modal/ModeModal.jsx";
@@ -52,6 +53,23 @@ export default function App() {
   const [announce, setAnnounce] = useState("");
   const [tab, setTab] = useState(() => hashParts().tab);
   const [resetKey, setResetKey] = useState(0);
+  const [resetError, setResetError] = useState(null);
+  const [returnTo] = useState(() => { try { return returnLinkFor("jit-lab"); } catch { return null; } });
+  const reset = useCallback(async () => {
+    setResetError(null);
+    try {
+      await resetServer();
+      setHistory([]); setResetKey((k) => k + 1);
+      setAnnounce("Reset: the conversation and the lab's state are cleared.");
+      return true;
+    } catch (e) {
+      // ServerResetBoundary gates the canonical optimistic clear on this result. Header Reset uses
+      // the same message and leaves the page intact on failure.
+      const message = `Reset failed on the server: ${e.message}. The conversation and lab state were not reset.`;
+      setResetError(message); setAnnounce(message);
+      return false;
+    }
+  }, []);
   useEffect(() => {
     const onHash = () => setTab(hashParts().tab);
     window.addEventListener("hashchange", onHash);
@@ -104,34 +122,25 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      <ReturnLink app="jit-lab" />
-      <header className="shell-bar">
-        <span className="shell-brand">
-          <span className="shell-logo" aria-hidden="true">JIT</span>
-          <h1>JIT Ephemeral Credentials LAB</h1>
-          {info?.source === "real"
-            ? <span className="shell-badge shell-badge--real" data-testid="mode-badge">Real<span className="sr-only">: the standing credential comes from the configured issuer</span></span>
-            : <span className="shell-badge" data-testid="mode-badge">Mock<span className="sr-only">: in-process mock issuer, no tenant contacted</span></span>}
-        </span>
-        <nav className="shell-nav" aria-label="Views">
-          {TABS.map((t) => <a key={t.id} href={`#${t.id}`} aria-current={tab === t.id ? "page" : undefined}>{t.label}</a>)}
-        </nav>
-        <TopMenu
-          mode={{ value: info?.source === "real" ? "real" : "mock", onChange: onMode, realAvailable: info ? info.realAvailable === true : null, realHint: info?.realReason || undefined }}
-          theme={{ value: theme, onChange: (t) => { setTheme(t); try { localStorage.setItem("jitl.theme", t); } catch { /* not remembered */ } } }}
-          fontSize={{ value: fontStep, onChange: setFontStep }}
-          present={{ active: present, onToggle: () => setPresent((v) => { write("jitl.present", v ? "0" : "1"); return !v; }), label: "Present (P)" }}
-          talkTrack={{ active: talkOpen, onToggle: () => setTalkOpen((v) => !v) }}
-          help={{ onClick: () => setHelpOpen(true), title: "What this lab is, and what is simulated" }}
-          version={LAB_VERSION}
-          onReset={async () => { await resetServer(); setHistory([]); setResetKey((k) => k + 1); setAnnounce("Reset: the conversation and the lab's state are cleared."); }}
-        >
-          <ShelfLink />
-          <VerifyMark id="jit-lab" />
-          <ReturnLink app="jit-lab" variant="header" />
-        </TopMenu>
-      </header>
+      <ShellBar
+        brand={{ mark: "JIT", name: "JIT Ephemeral Credentials LAB" }}
+        nav={{ items: TABS, current: tab }}
+        mode={{ value: info?.source === "real" ? "real" : "mock", onChange: onMode, realAvailable: info ? info.realAvailable === true : null, realHint: info?.realReason || undefined }}
+        theme={{ value: theme, onChange: (t) => { setTheme(t); try { localStorage.setItem("jitl.theme", t); } catch { /* not remembered */ } } }}
+        fontSize={{ value: fontStep, onChange: setFontStep }}
+        present={{ active: present, onToggle: () => setPresent((v) => { write("jitl.present", v ? "0" : "1"); return !v; }), label: "Present (P)" }}
+        talkTrack={{ active: talkOpen, onToggle: () => setTalkOpen((v) => !v) }}
+        help={{ onClick: () => setHelpOpen(true), title: "What this lab is, and what is simulated" }}
+        version={LAB_VERSION}
+        onReset={reset}
+        returnTo={returnTo ? { href: returnTo.href, label: returnTo.label } : undefined}
+        shelf
+      />
       <main className="page" id="main" tabIndex={-1}>
+        <h1 className="sr-only">JIT Ephemeral Credentials LAB</h1>
+        {resetError && <p className="alert" role="alert" data-testid="reset-error">{resetError}</p>}
+        {!returnTo && <ReturnLink app="jit-lab" />}
+        <div className="page-status"><VerifyMark id="jit-lab" /><span data-testid="mode-badge">{info?.source === "real" ? "Real: the standing credential comes from the configured issuer" : "Mock: in-process mock issuer, no tenant contacted"}</span><p className="muted small" data-testid="mode-notice">{catalog.banner}</p></div>
         {tab === "broker" ? (
           <BrokerTab
             catalog={catalog} history={history} setHistory={setHistory}
@@ -139,11 +148,11 @@ export default function App() {
             onNotify={setAnnounce} source={info?.source}
           />
         ) : (
-          <AgentRunTab catalog={catalog} resetKey={resetKey} />
+          <AgentRunTab catalog={catalog} resetKey={resetKey} onStartOver={reset} />
         )}
       </main>
       <footer><p className="muted small">A captured credential is the question: how long does it stay useful? Standing: days. JIT: minutes. The tools table shows who is holding what right now.</p></footer>
-      <div aria-live="polite" className="visually-hidden">{announce}</div>
+      <div aria-live="polite" className="sr-only">{announce}</div>
       {modal}
       <TalkTrackDialog isOpen={talkOpen} onClose={() => setTalkOpen(false)} talk={talk} />
       <HelpDialog isOpen={helpOpen} onClose={() => setHelpOpen(false)} sections={HELP_SECTIONS} docsUrl="https://github.com/curtismu7/jit-lab-LAB#readme" />

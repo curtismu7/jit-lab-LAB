@@ -67,7 +67,7 @@ test('rule 19: default mock; real 409 with how-to; switch back; body shape enfor
   const info = (await call(app, 'GET', '/api/info')).json;
   assert.equal(info.source, 'mock');
   assert.equal(info.realAvailable, false);
-  assert.match(info.realReason, /PINGONE_ENVIRONMENT_ID/);
+  assert.match(info.realReason, /JIT_LAB_PF_CLIENT_SECRET/);
   assert.equal((await call(app, 'POST', '/api/mode', { source: 'real' })).status, 409);
   assert.equal((await call(app, 'POST', '/api/mode', { source: 'mock' })).status, 200);
   assert.equal((await call(app, 'POST', '/api/mode', { source: 'live' })).status, 400);
@@ -75,7 +75,7 @@ test('rule 19: default mock; real 409 with how-to; switch back; body shape enfor
 });
 
 test('real mode configured: default source is real, switching needs no restart', async () => {
-  const m = createMode({ env: { PINGONE_ENVIRONMENT_ID: 'x', PINGONE_WORKER_CLIENT_ID: 'y', PINGONE_WORKER_CLIENT_SECRET: 'z' } });
+  const m = createMode({ env: { JIT_LAB_PF_CLIENT_SECRET: 'stub-pf' } });
   assert.equal(m.info().source, 'real');
   m.set('mock');
   assert.equal(m.info().source, 'mock');

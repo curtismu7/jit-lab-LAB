@@ -39,6 +39,8 @@ test('revoked tool refuses even a fresh JIT credential', async () => {
   const r = await w.attack('jit', 'issue_refund', { captureAgeS: 0 });
   assert.equal(r.accepted, false);
   assert.match(r.why, /revoked/);
+  assert.doesNotMatch(r.why, /-\d+ min/);
+  assert.match(r.why, /within its 300 s TTL/);
 });
 
 test('decoded JIT claims name the one tool', async () => {

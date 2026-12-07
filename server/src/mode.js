@@ -1,34 +1,32 @@
 // Mock / Real. Rule 19: runtime server-side mode, POST /api/mode with exactly {source}, GET /api/info
 // returns {source, realAvailable, realReason}. Default: Real if configured, else Mock.
-// Real = your own PingOne tenant mints the standing-pattern credential (owner-configured Worker);
-// the JIT-vs-standing attack comparison runs identically. The shared ~/Development/.env carries the
-// credentials; the secret is write-only, never returned.
+// Real = the shared local PingFederate alone mints the standing-pattern credential. Legacy PingOne
+// settings stay off here: netguard allows only that loopback issuer and JIT chat is always mock.
+// The shared ~/Development/.env carries the credential; its secret is write-only, never returned.
 import { loadSharedEnv } from './env.js';
 
 export const MODES = ['mock', 'real'];
 
 export const PF_ONLY = (e) => Boolean(e.JIT_LAB_PF_CLIENT_SECRET);
 
-export function realConfigured(env = process.env) {
-  const e = { ...env, ...loadSharedEnv() };
-  const pingone = Boolean(e.PINGONE_ENVIRONMENT_ID && (e.PINGONE_WORKER_CLIENT_ID || e.PINGONE_WORKER_ID) && (e.PINGONE_WORKER_CLIENT_SECRET || e.PINGONE_WORKER_SECRET));
-  return pingone || PF_ONLY(e);
+export function realConfigured(env = process.env, sharedEnv = loadSharedEnv) {
+  const e = { ...sharedEnv(), ...env };
+  return PF_ONLY(e);
 }
 
-export function realReason(env = process.env) {
-  const e = { ...env, ...loadSharedEnv() };
+export function realReason(env = process.env, sharedEnv = loadSharedEnv) {
+  const e = { ...sharedEnv(), ...env };
   if (PF_ONLY(e)) return null;
-  const pingone = Boolean(e.PINGONE_ENVIRONMENT_ID && (e.PINGONE_WORKER_CLIENT_ID || e.PINGONE_WORKER_ID) && (e.PINGONE_WORKER_CLIENT_SECRET || e.PINGONE_WORKER_SECRET));
-  return pingone ? null : 'Real mode is not configured. Either the shared PingFederate credential (JIT_LAB_PF_CLIENT_SECRET in ~/Development/.env, see ping-shared README) or PINGONE_ENVIRONMENT_ID + the Worker app client id + secret. Then restart the lab. Agents never use live credentials; the owner sets them.';
+  return 'Real mode is not configured. Set the shared PingFederate credential JIT_LAB_PF_CLIENT_SECRET in ~/Development/.env (see the ping-shared README), then restart the lab. PingOne-only settings do not enable this lab. Agents never use live credentials; the owner sets them.';
 }
 
-export const NO_REAL = 'Real mode is not configured. Either the shared PingFederate credential (JIT_LAB_PF_CLIENT_SECRET in ~/Development/.env, see ping-shared README) or PINGONE_ENVIRONMENT_ID + the Worker app client id + secret. Then restart the lab. Agents never use live credentials; the owner sets them.';
+export const NO_REAL = 'Real mode is not configured. Set the shared PingFederate credential JIT_LAB_PF_CLIENT_SECRET in ~/Development/.env (see the ping-shared README), then restart the lab. PingOne-only settings do not enable this lab. Agents never use live credentials; the owner sets them.';
 
-export function createMode({ env = process.env, forceMock = false } = {}) {
-  const canReal = !forceMock && realConfigured(env);
+export function createMode({ env = process.env, forceMock = false, sharedEnv = loadSharedEnv } = {}) {
+  const canReal = !forceMock && realConfigured(env, sharedEnv);
   const state = { source: canReal ? 'real' : 'mock' };
   return {
-    info: () => ({ source: state.source, realAvailable: canReal, realReason: canReal ? null : realReason(env) ?? NO_REAL }),
+    info: () => ({ source: state.source, realAvailable: canReal, realReason: canReal ? null : realReason(env, sharedEnv) ?? NO_REAL }),
     source: () => state.source,
     set: (source) => { state.source = source; },
   };

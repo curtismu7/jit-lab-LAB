@@ -14,14 +14,14 @@ export const HELP_SECTIONS = [
   {
     heading: "How to use the page",
     body: [
-      "One view: Credential broker.",
-      "Mint either pattern with 'Mint standing credential (30 days)' or 'Mint JIT credential (300 s)'. Under the attack panel, 'Replay the standing credential' and 'Replay the JIT credential' show who is still holding a working key — the tools table shows who is holding what right now.",
-      "'Revoke this tool at the issuer' kills the tool: even a freshly minted JIT credential for it is refused. Each result tells you accepted vs refused and why. The header menu has mode, theme, font size, Present (P), Talk track, Help, version and Reset; Reset clears minted credentials, runs and revocations.",
+      "Agent run opens first. Type or pick a prompt to mint a credential, replay it or revoke the refund tool. The evidence column shows Sequence, Movie reel, Topology, Tokens, Flow and, when selected, the Run record.",
+      "Credential broker retains the full controls: 'Mint standing credential (30 days)', 'Mint JIT credential (300 s)', the capture-age slider and both replay buttons. The tools table shows who is holding what right now.",
+      "'Revoke this tool at the issuer' kills the tool: even a freshly minted JIT credential for it is refused. Each result tells you accepted vs refused and why. The header menu has mode, theme, font size, Present (P), Talk track, Help, version and Reset. Start over and Reset clear the server first; if that fails the run stays visible and the error says it was not reset.",
       "The footer carries the one-line lesson: a captured credential is the question — how long does it stay useful? Standing: days. JIT: minutes."
     ]
   },
   {
     heading: "Mock vs Real honesty",
-    body: "The header badge says Mock or Real, with the detail spelled out: Mock means in-process mock issuer, no tenant contacted; Real means the standing-pattern credential comes from the configured issuer — the shared local PingFederate (claims and a sha256/8 hash only; no secrets are displayed). A PingOne tenant configured alone is blocked by the lab's network guard. If Real is not configured the button is disabled with a how-to tooltip and switching answers 409. The JIT-vs-standing replay comparison runs identically in both modes; in Real mode it still uses the mock issuer for the JIT leg."
+    body: "The header badge says Mock or Real, with the detail spelled out: Mock means in-process mock issuer, no tenant contacted; Real means the standing-pattern credential comes from the configured issuer — the shared local PingFederate (claims and a sha256/8 hash only; no secrets are displayed). A PingOne tenant configured alone is blocked by the lab's network guard. If Real is not configured the button is disabled with a how-to tooltip and switching answers 409. The JIT-vs-standing replay comparison runs identically in both modes; in Real mode the chat, replay, JIT issuance and revocation still use the mock engine."
   }
 ];

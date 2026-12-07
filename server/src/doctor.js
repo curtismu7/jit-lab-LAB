@@ -7,7 +7,7 @@ import { createMode, realConfigured } from './mode.js';
 import { loadSharedEnv } from './env.js';
 import { DIAGRAM_NAMES, loadDiagram } from './diagramData.js';
 
-export async function runChecks({ env = process.env } = {}) {
+export async function runChecks({ env = process.env, sharedEnv = loadSharedEnv, verifyReal = env.JIT_LAB_VERIFY_REAL === '1' } = {}) {
   const checks = [];
   const add = (id, level, detail) => checks.push({ id, level, detail });
 
@@ -43,17 +43,17 @@ export async function runChecks({ env = process.env } = {}) {
   try { for (const n of DIAGRAM_NAMES) loadDiagram(n); add('diagrams', 'pass', `${DIAGRAM_NAMES.length} diagram(s) are valid diagram-studio/1 data, loaded by name`); }
   catch (e) { add('diagrams', 'fail', e.message); }
   const modeState = createMode({ env });
-  const e = { ...env, ...loadSharedEnv() };
+  const e = { ...sharedEnv(), ...env };
   const pfReal = Boolean(e.JIT_LAB_PF_CLIENT_SECRET);
   add('mode', 'pass', realConfigured(env)
     ? `Mock and Real: ${pfReal ? 'the shared local PingFederate is configured (rule 20: probed, reused, never spawned)' : 'your PingOne tenant is configured'}; the toggle switches without a restart.`
     : 'Mock and Real toggle present; Real is not configured (set JIT_LAB_PF_CLIENT_SECRET or the PINGONE_* variables in ~/Development/.env), so the Real button is disabled with the how-to. Default: Mock.');
   add('tenant', 'pass', 'mock only by default: no tenant, no credentials, no outbound network (Real makes exactly the one configured issuer call)');
-  if (pfReal) {
+  if (pfReal && verifyReal) {
     try {
       const { realSharedPingFederate } = await import('./realPingOne.js');
-      const r = await realSharedPingFederate({ env });
-      add('real-mint', 'pass', `the shared PingFederate mints the standing pattern (sha256/8 only): ${r.issuer} TTL ${r.ttlSeconds}s (rule 20 reuse proven live)`);
+      const r = await realSharedPingFederate({ env: e, sharedEnv: () => ({}) });
+      add('real-mint', 'pass', `the shared PingFederate mints the standing pattern (sha256/8 only): ${r.issuer} TTL ${r.ttlSeconds}s (owner opted in with JIT_LAB_VERIFY_REAL=1)`);
     } catch (err) { add('real-mint', 'fail', `the shared PingFederate mint failed: ${err.message}`); }
   }
   return checks;

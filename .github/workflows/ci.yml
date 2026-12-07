@@ -9,6 +9,11 @@ permissions:
   contents: read
 
 jobs:
+  standards:
+    uses: curtismu7/AI-DEMO-Standalone/.github/workflows/lab-standards.yml@main
+    permissions:
+      contents: read
+
   build:
     runs-on: ubuntu-latest
     steps:

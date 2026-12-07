@@ -1,4 +1,4 @@
-# jit-lab — JIT Ephemeral Credentials LAB (catalog J1 provisional, Demo tier)
+# jit-lab — JIT Ephemeral Credentials LAB (catalog D112 provisional, Demo tier)
 
 Standing vs just-in-time credentials for an agent, and the only question that matters: how long does a captured credential stay useful. Mint a 30-day standing credential once (the lab reuses it on every mint, visibly), or a 300-second tool-bound JIT credential per call. Replay the captured copy; the standing one keeps working, the JIT one is dead. Revoking a tool at the issuer refuses even a fresh JIT credential.
 
@@ -27,8 +27,10 @@ PingAir Airlines from copied shared brand `server/src/brand/` at `1f764b44` (fic
 - `server/src/cast.js` — the story packs: default vertical, cast overrides, token rendering.
 - `server/src/jwt.js` — HS256 fixture signer/verifier with a configurable clock.
 - `server/src/realPingOne.js` — the Real-mode tenant client (owner-configured).
-- `server/src/app.js` — `/api/mint`, `/api/attack`, `/api/revoke-tool`, `/api/mode`, `/api/catalog`.
-- `web/src/tabs/BrokerTab.jsx` — the one screen: mints, the capture-age slider, the replay table.
+- `server/src/app.js` — `/api/mint`, `/api/attack`, `/api/revoke-tool`, `/api/mode`, `/api/catalog`, `/api/reset`.
+- `web/src/AgentRunTab.jsx` — landing chat and evidence hops; intent routing, redacted Real provenance, server-confirmed Start over.
+- `web/src/tabs/BrokerTab.jsx` — retained full controls: mints, the capture-age slider, the replay table.
+- `web/src/agent-run/`, `web/src/evidence/` — vendored Agent + Evidence UI: Sequence, Movie reel, Topology, Tokens, Flow and Run record. Consumer Story is vendored for reuse but not wired in this pass.
 
 ## Verify before claiming done
 

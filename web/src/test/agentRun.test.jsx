@@ -4,7 +4,7 @@
 // lab cannot act on gets the agent's question and sends nothing.
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import AgentRunTab, { promptOf, caseFor } from "../AgentRunTab.jsx";
+import AgentRunTab, { promptOf, caseFor, hopsForMint, hopsForReplay, hopsForRun, hopsForRevoke } from "../AgentRunTab.jsx";
 import { AIRLINE } from "../../../server/src/brand/airlineBrand.js";
 
 const CATALOG = {
@@ -133,6 +133,74 @@ describe("AgentRunTab: the agent is a chat (criterion 21)", () => {
     const chip = screen.getAllByText(/Show my trip/i)[0];
     fireEvent.click(chip);
     await waitFor(() => expect(screen.getAllByText(/show my trip/i).length).toBeGreaterThan(1));
+  });
+});
+
+describe("Agent + Evidence standard (24-28)", () => {
+  it("offers five shared views and a Run record with Sequence first", async () => {
+    mockApi();
+    render(<AgentRunTab />);
+    await ready();
+    expect(screen.getAllByRole("button", { name: /^(Sequence|Movie reel|Topology|Tokens|Flow)$/ })).toHaveLength(5);
+    expect(screen.getByTestId("evtab-sequence")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("evidence-starter")).toBeInTheDocument();
+    expect(screen.queryByTestId("toggle-run-record")).toBeNull(); // no run yet means no record to inspect
+    expect(screen.getByTestId("steps-switch")).not.toBeChecked();
+  });
+
+  it("Show each step reveals the same hops as evidence; off reports their hidden count", async () => {
+    mockApi();
+    render(<AgentRunTab />);
+    await ready();
+    await type("Show my trip");
+    await waitFor(() => expect(screen.getByTestId("turn")).toHaveTextContent("2 steps hidden"));
+    expect(screen.getByTestId("steps-hidden")).toHaveTextContent("2 steps hidden");
+    expect(screen.getByTestId("steps-switch")).not.toBeChecked();
+    fireEvent.click(screen.getByTestId("steps-switch"));
+    expect(screen.queryByTestId("steps-hidden")).toBeNull();
+    expect(screen.getByTestId("turn-steps")).toHaveTextContent("The issuer mints the JIT (300 s) credential");
+  });
+
+  it("agent placement and the shell share one page-scroll implementation", async () => {
+    mockApi();
+    const { container } = render(<AgentRunTab />);
+    await ready();
+    // The full placement controls appear at desktop width; jsdom defaults to a 1024px viewport.
+    expect(screen.getByTestId("agent-float")).toHaveAttribute("aria-label", "Float the agent over the page");
+    expect(screen.getByTestId("agent-split")).toHaveAttribute("role", "separator");
+    expect(container.querySelector("[data-testid=agent-run]")).toHaveAttribute("data-agent-place", "dock");
+  });
+
+  it("refund mint and replay have unique chronological hop numbers", () => {
+    const run = hopsForRun(
+      { kind: "jit", toolId: "issue_refund", said: "Refund my fare" },
+      [{ kind: "jit", source: "mock", captureAgeS: 0, accepted: true }],
+      "Refund my fare",
+    );
+    expect(run.map((hop) => hop.n)).toEqual([1, 2, 3]);
+    expect(run.map((hop) => hop.title)).toEqual([
+      "You asked the agent",
+      "The issuer mints the JIT (300 s) credential",
+      "Replay of the jit credential at capture + 0 min",
+    ]);
+  });
+
+  it("revoke has one chat hop, then revocation, then its refused fresh JIT", async () => {
+    expect(caseFor("Revoke the refund tool")).toEqual({ kind: "revoke" });
+    const run = hopsForRevoke({ note: "simulated revocation" }, "Revoke the refund tool", { kind: "jit", captureAgeS: 0, accepted: false, why: "tool revoked" });
+    expect(run.map((hop) => hop.n)).toEqual([1, 2, 3]);
+    expect(run.filter((hop) => hop.kind === "agent-reply")).toHaveLength(1);
+    expect(run.map((hop) => hop.kind)).toEqual(["agent-reply", "policy-change", "policy-check"]);
+    expect(run.every((hop) => hop.mock)).toBe(true);
+
+    const calls = mockApi();
+    render(<AgentRunTab />);
+    await ready();
+    fireEvent.change(screen.getByTestId("wtt-select"), { target: { value: "revoke" } });
+    await waitFor(() => expect(screen.getByTestId("turn-answer-text")).toHaveTextContent(/fresh JIT credential was refused/));
+    expect(calls.filter((c) => c.url === "/api/revoke-tool")).toHaveLength(1);
+    expect(calls.some((c) => c.url === "/api/mint")).toBe(false);
+    expect(calls.find((c) => c.url === "/api/attack")?.body).toEqual({ kind: "jit", tool: "issue_refund", captureAgeS: 0 });
   });
 });
 
