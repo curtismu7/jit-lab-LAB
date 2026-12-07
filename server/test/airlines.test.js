@@ -1,4 +1,4 @@
-// The default story is the AirGuard Airlines pack (vertical "airlines"). Fresh run, other packs by
+// The default story comes from the shared airline brand (vertical "airlines"). Fresh run, other packs by
 // config, unknown vertical, and a retired-names sweep over everything the airline run renders.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createServer } from 'node:http';
+import { AIRLINE, findRetiredNames } from '../src/brand/airlineBrand.js';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jitl-cast-'));
 const CONFIG = path.join(dir, 'customer.config.json'); // never created unless a test writes it
@@ -38,15 +39,15 @@ const call = async (app, method, p, body) => {
   } finally { await new Promise((r) => server.close(r)); }
 };
 
-test('default: no config means the airlines pack, AirGuard Airlines', () => {
+test('default: no config means the airlines shared-brand pack', () => {
   clear();
   assert.equal(castModule.DEFAULT_VERTICAL, 'airlines');
   const c = castModule.cast();
   assert.deepEqual({ vertical: c.vertical, brand: c.brand, agentId: c.agentId, personName: c.personName, host: c.host },
-    { vertical: 'airlines', brand: 'AirGuard Airlines', agentId: 'passenger-chat-agent', personName: 'Emma Hartley', host: 'airguard' });
-  assert.equal(c.downstream, 'https://api.airguard.example');
+    { vertical: 'airlines', brand: AIRLINE.name, agentId: 'passenger-chat-agent', personName: 'Emma Hartley', host: AIRLINE.host });
+  assert.equal(c.downstream, `https://api.${AIRLINE.host}.example`);
   const s = castModule.story();
-  assert.equal(s.brand, 'AirGuard Airlines');
+  assert.equal(s.brand, AIRLINE.name);
   assert.match(s.captureStory, /^Emma Hartley asks the agent to look up her upcoming trip \(get_itinerary\)/);
 });
 
@@ -54,7 +55,7 @@ test('the catalog carries the airline story and the airline tools and scopes', a
   clear();
   const { json } = await call(createApp({ mode: createMode({ forceMock: true }) }), 'GET', '/api/catalog');
   assert.equal(json.story.vertical, 'airlines');
-  assert.equal(json.story.brand, 'AirGuard Airlines');
+  assert.equal(json.story.brand, AIRLINE.name);
   assert.deepEqual(json.tools, [
     { id: 'get_itinerary', scope: 'itinerary:read' }, { id: 'get_member_profile', scope: 'loyalty:read' }, { id: 'issue_refund', scope: 'refund:write' },
   ]);
@@ -73,13 +74,17 @@ test('no old-brand wording anywhere in the airline run (story, catalog, minted c
   seen.talk = JSON.stringify([TALK_INTRO, TALK_OUTRO, talkLines()]);
   seen.help = JSON.stringify(HELP_SECTIONS);
   seen.example = fs.readFileSync(new URL('../../customer.config.example.json', import.meta.url), 'utf8');
-  for (const [where, text] of Object.entries(seen)) assert.deepEqual(retiredIn(text), [], `${where} carries retired wording`);
+  seen.contentPack = fs.readFileSync(new URL('../../content-pack.json', import.meta.url), 'utf8');
+  for (const [where, text] of Object.entries(seen)) {
+    if (where !== 'contentPack') assert.deepEqual(retiredIn(text), [], `${where} carries retired wording`);
+    assert.deepEqual(findRetiredNames(text), [], `${where} carries a retired airline name`);
+  }
   assert.match(seen.claims, /passenger-chat-agent/);
-  assert.match(seen.claims, /api\.airguard\.example/);
+  assert.ok(seen.claims.includes(`api.${AIRLINE.host}.example`));
 });
 
 test('the older packs still work: each renders its own brand by config', () => {
-  const want = { banking: 'Fabrikam Bank', healthcare: 'Fabrikam Health', retail: 'Fabrikam Retail', airlines: 'AirGuard Airlines' };
+  const want = { banking: 'Fabrikam Bank', healthcare: 'Fabrikam Health', retail: 'Fabrikam Retail', airlines: AIRLINE.name };
   for (const [vertical, brand] of Object.entries(want)) {
     write({ vertical });
     const s = castModule.story();
@@ -96,7 +101,7 @@ test('an unknown or malformed vertical falls back to the airline default and doe
   for (const cfg of [{ vertical: 'spaceflight' }, { vertical: 7 }, { vertical: ['banking'] }, { vertical: '__proto__' }, { vertical: 'constructor' }, 'not json', 'null', '[]']) {
     write(cfg);
     assert.equal(castModule.cast().vertical, 'airlines', JSON.stringify(cfg));
-    assert.equal(castModule.story().brand, 'AirGuard Airlines');
+    assert.equal(castModule.story().brand, AIRLINE.name);
   }
 });
 

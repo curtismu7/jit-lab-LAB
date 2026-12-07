@@ -5,10 +5,11 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import AgentRunTab, { promptOf, caseFor } from "../AgentRunTab.jsx";
+import { AIRLINE } from "../../../server/src/brand/airlineBrand.js";
 
 const CATALOG = {
   banner: "SIMULATED", source: "mock",
-  story: { brand: "AirGuard Airlines", captureStory: "Emma asks the agent…" },
+  story: { brand: AIRLINE.name, captureStory: "Emma asks the agent…" },
   tools: [
     { id: "get_itinerary", scope: "itinerary:read" },
     { id: "get_member_profile", scope: "loyalty:read" },

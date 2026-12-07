@@ -1,5 +1,5 @@
 {
-  "_readme": "Copy to customer.config.json (git-ignored) to brand the lab. Read: vertical (a pack id from server/data/stories.json; airlines is the default and anything unknown falls back to it) and the four cast values; everything else is ignored. agentId and host are lowercase letters, digits and dashes; host becomes <host>.example. Any value you leave out comes from the chosen pack. With no file at all the lab runs the airlines pack: AirGuard Airlines.",
+  "_readme": "Copy to customer.config.json (git-ignored) to brand the lab. Read: vertical (a pack id from server/data/stories.json; airlines is the default and anything unknown falls back to it) and the four cast values; everything else is ignored. agentId and host are lowercase letters, digits and dashes; host becomes <host>.example. Any value you leave out comes from the chosen pack. With no file at all the lab runs the airlines pack: PingAir Airlines from shared brand 1f764b44. A saved cast.brand still wins; remove that property to reveal the PingAir default.",
   "vertical": "airlines",
-  "cast": { "brand": "AirGuard Airlines", "agentId": "passenger-chat-agent", "personName": "Emma Hartley", "host": "airguard" }
+  "cast": { "brand": "PingAir Airlines", "agentId": "passenger-chat-agent", "personName": "Emma Hartley", "host": "pingair" }
 }

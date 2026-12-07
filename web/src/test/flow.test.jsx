@@ -4,13 +4,14 @@ import userEvent from "@testing-library/user-event";
 import React from "react";
 import App, { MODE_LINES } from "../App.jsx";
 import { mint, attack, revokeTool, requestModeSwitch, getInfo } from "../lib/api.js";
+import { AIRLINE } from "../../../server/src/brand/airlineBrand.js";
 
 vi.mock("../lib/api.js", () => ({
   getTalkTrack: vi.fn(async () => ({ talkTrack: [] })),
   requestModeSwitch: vi.fn(async (source) => ({ source, realAvailable: false, realReason: "Set PINGONE_ENVIRONMENT_ID in ~/Development/.env", banner: "B" })),
   getCatalog: vi.fn(async () => ({
     banner: "B", source: "mock",
-    story: { vertical: "airlines", brand: "AirGuard Airlines", captureStory: "Emma Hartley asks the agent to look up her upcoming trip (get_itinerary).", toolNotes: { get_itinerary: "read the booked trip" } },
+    story: { vertical: "airlines", brand: AIRLINE.name, captureStory: "Emma Hartley asks the agent to look up her upcoming trip (get_itinerary).", toolNotes: { get_itinerary: "read the booked trip" } },
     tools: [{ id: "get_itinerary", scope: "itinerary:read" }, { id: "issue_refund", scope: "refund:write" }],
     standingTtlS: 2592000, jitTtlS: 300,
   })),
@@ -76,11 +77,11 @@ test("the Real-or-mock modal shows nothing while the mode is unknown, then says 
   expect(document.querySelector(".banner")).toBeNull();
 });
 
-test("the default page shows the AirGuard Airlines story and no other brand", async () => {
+test("the default page shows the shared airline story and no other brand", async () => {
   window.location.hash = "#broker";
   render(<App />);
   const card = await screen.findByTestId("story-card");
-  expect(card).toHaveTextContent("AirGuard Airlines");
+  expect(card).toHaveTextContent(AIRLINE.name);
   expect(card).toHaveTextContent(/Emma Hartley asks the agent to look up her upcoming trip/);
   expect(card).toHaveTextContent("get_itinerary: read the booked trip");
   expect(document.body.textContent).not.toMatch(/Fabrikam|Alex Person|Meridian|Northwind|Contoso|Harbor|Vellum|Bank\b/);

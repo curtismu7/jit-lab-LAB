@@ -65,7 +65,7 @@
     {
       "id": "tool-get_member_profile",
       "label": "get_member_profile",
-      "description": "read the SkyMiles member profile (scope loyalty:read)",
+      "description": "read the PingAir Miles member profile (scope loyalty:read)",
       "group": "try-it",
       "action": {
         "type": "route",

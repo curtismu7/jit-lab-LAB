@@ -13,6 +13,7 @@ import { nowOf } from "./agent-run/nowLine.js";
 import { governanceOf } from "./agent-run/governance.js";
 import { Json } from "./components/JsonPane.jsx";
 import { getCatalog, getInfo, mint, attack, revokeTool, requestModeSwitch, resetServer } from "./lib/api.js";
+import { AIRLINE } from "../../server/src/brand/airlineBrand.js";
 
 // resetKey: the component re-shows a clean slate when the lab's Reset clears it (an owner's
 // "start over" must empty the chat: turns, run, selection, tried-prompts history).
@@ -100,7 +101,7 @@ export default function AgentRunTab({ catalog: catalogProp, resetKey = 0 }) {
   useEffect(() => { if (!catalogProp) getCatalog().then(setCatalog).catch(() => {}); }, [catalogProp]);
 
   const cast = useMemo(() => ({
-    brand: catalog?.story?.brand ?? "AirGuard Airlines",
+    brand: catalog?.story?.brand ?? AIRLINE.name,
     agent: "passenger-chat-agent",
     person: "Emma Hartley",
   }), [catalog]);
