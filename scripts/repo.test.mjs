@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +25,15 @@ test('content pack validates and is in sync with the scenario data', () => {
   assert.deepEqual(pack, buildPack(), 'run: node scripts/build-content-pack.mjs');
   assert.deepEqual(pack.cards.map((c) => c.id.replace('tool-', '')), JSON.parse(read('server/data/stories.json')).verticals.airlines.scopedTools.map((t) => t.id));
   assert.equal(pack.demo.doctor, '/api/health');
+});
+
+test('content pack generation ignores a non-airline customer vertical', async (t) => {
+  const config = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'jit-pack-')), 'customer.config.json');
+  process.env.CUSTOMER_CONFIG = config;
+  const withoutConfig = buildPack();
+  t.after(() => { delete process.env.CUSTOMER_CONFIG; fs.rmSync(path.dirname(config), { recursive: true, force: true }); });
+  fs.writeFileSync(config, JSON.stringify({ vertical: 'banking' }));
+  assert.deepEqual(buildPack(), withoutConfig);
 });
 
 test('content pack validation rejects a broken pack', () => {
