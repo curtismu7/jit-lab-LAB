@@ -134,12 +134,14 @@ describe("AgentRunTab: the agent is a chat (criterion 21)", () => {
     expect(box.value).toBe("");
   });
 
-  it("a picker selection runs its case with the visitor's words as the turn", async () => {
-    mockApi();
+  it("a picker preset auto-submits its words and shows its used label without a Send click", async () => {
+    const calls = mockApi();
     render(<AgentRunTab />);
     await ready();
     fireEvent.change(screen.getByTestId("wtt-select"), { target: { value: "trip" } });
-    await waitFor(() => expect(screen.getAllByText(/show my trip/i).length).toBeGreaterThan(1));
+    expect(screen.getByTestId("turn").querySelector(".turn__said")).toHaveTextContent("Show my trip");
+    expect(screen.getByRole("option", { name: "Show my trip · tried" })).toBeInTheDocument();
+    await waitFor(() => expect(calls).toContainEqual({ url: "/api/mint", body: { kind: "jit", tool: "get_itinerary" } }));
   });
 });
 
