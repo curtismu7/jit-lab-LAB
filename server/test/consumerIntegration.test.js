@@ -19,7 +19,12 @@ const call = async (app, method, route, body) => {
   } finally { await new Promise((r) => server.close(r)); }
 };
 const REAL = { real: true, tokenSha: 'sha256 deadbeef (hash only)', tokenBody: null, claims: { scope: 'agent:invoke:identity', token_type: 'Bearer' }, ttlSeconds: 2592000 };
-const app = (source, options = {}) => createApp({ mode: createMode({ forceMock: source === 'mock', env: { JIT_LAB_PF_CLIENT_SECRET: 'stub-only' } }), fetchSharedPingFederate: async () => REAL, ...options });
+const app = (source, options = {}) => {
+  const env = { JIT_LAB_PF_CLIENT_SECRET: 'stub-only' };
+  const sharedEnv = () => ({});
+  // The app and its mode must see the same isolated settings: never the developer's real shared env.
+  return createApp({ mode: createMode({ forceMock: source === 'mock', env, sharedEnv }), env, sharedEnv, fetchSharedPingFederate: async () => REAL, ...options });
+};
 
 const temporaryRecording = async (fixture, fn) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'jit-recording-'));
