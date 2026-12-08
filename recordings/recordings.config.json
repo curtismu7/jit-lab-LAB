@@ -1,0 +1,5 @@
+{
+  "realHosts": ["127.0.0.1", "localhost"],
+  "cast": [{ "name": "Emma Hartley", "email": "emma.hartley@pingair.example" }],
+  "mockRuns": "server/src/mockRuns.mjs"
+}

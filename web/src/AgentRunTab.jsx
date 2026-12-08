@@ -6,14 +6,16 @@
 // stays as the second tab with every control it had.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AgentColumn from "./agent-run/AgentColumn.jsx";
-import EvidenceColumn from "./agent-run/EvidenceColumn.jsx";
 import AgentRunLayout from "./agent-run/AgentRunLayout.jsx";
+import RecordingEvidenceColumn from "./components/RecordingEvidenceColumn.jsx";
 import useRevealedHops from "./agent-run/useRevealedHops.js";
+import useChatResume from "./agent-run/useChatResume.js";
 import { nowOf } from "./agent-run/nowLine.js";
 import { governanceOf } from "./agent-run/governance.js";
 import { Json } from "./components/JsonPane.jsx";
 import { getCatalog, mint, attack, revokeTool, resetServer } from "./lib/api.js";
 import { AIRLINE } from "../../server/src/brand/airlineBrand.js";
+import { hopsForMint, hopsForRun, hopsForReplay, hopsForRevoke } from "../../server/src/hops.js";
 
 // resetKey: the component re-shows a clean slate when the lab's Reset clears it (an owner's
 // "start over" must empty the chat: turns, run, selection, tried-prompts history).
@@ -21,15 +23,9 @@ import { AIRLINE } from "../../server/src/brand/airlineBrand.js";
 const TTL = (s) => (s >= 86400 ? `${Math.round(s / 86400)} days` : `${s}s`);
 const toolLabel = (id) => String(id ?? "").replace(/_/g, " ");
 
-// The three fleet prompts (CHAT-DRIVER-SWEEP row) in the agent's own words.
-export const promptOf = (sc) => {
-  if (sc.kind === "trip") return "Show my trip";
-  if (sc.kind === "refund") return "Refund my fare";
-  if (sc.kind === "replay") return "Replay that credential an hour later";
-  if (sc.kind === "standing") return "Mint the standing credential";
-  if (sc.kind === "revoke") return "Revoke the refund tool";
-  return sc.kind;
-};
+// The five prompt strings are data, shared with the consumer site and the Story route.
+export { promptOf } from "./agentPrompts.js";
+import { promptOf } from "./agentPrompts.js";
 
 // What the visitor typed, read as one of the lab's engine calls. Two readings or nothing the lab
 // can act on -> null: the agent asks, and nothing is sent.
@@ -56,58 +52,9 @@ export function caseFor(text) {
   return null;
 }
 
-// Only the standing mint is Real. Chat, replay and the JIT teaching leg stay on the lab's own
-// engine, and say so; the server's redacted token display is passed through, never reconstructed.
-const provenance = (r) => r.source === "real" && r.kind === "standing" ? { source: "real" } : { mock: true };
-const displayToken = (r) => r.token ?? r.tokenDisplay ?? r.tokenSha;
-const mintTtl = (r) => r.kind === "jit" ? `${r.ttlS ?? 300} s` : TTL(r.ttlS ?? 2592000);
-const mintHops = (r) => [
-  { n: 1, kind: "agent-reply", title: "You asked the agent", from: "person", to: "agent", verdict: "ok", mock: true,
-    request: { method: "chat", body: r.said ?? "" }, response: { status: 200, body: { text: `Getting the ${r.kind ?? "jit"} credential for ${r.toolId ?? "the tool"}.` } } },
-  { n: 2, kind: "token-issuance", title: `The issuer mints the ${r.kind === "standing" ? `standing (${mintTtl(r)})` : `JIT (${r.ttlS ?? 300} s)`} credential`, from: "agent", to: "issuer",
-    verdict: "ok", ...provenance(r),
-    request: { method: "POST", url: "/api/mint", body: { kind: r.kind ?? "jit", tool: r.toolId } },
-    response: { status: 200, body: { scope: r.claims?.scope, ttlS: r.ttlS, reused: r.reused ?? false, token: displayToken(r) } },
-    claimsAfter: r.claims ? { ...r.claims } : undefined },
-];
-export function hopsForMint(r) {
-  return mintHops({ ...r, kind: r.kind ?? "jit" });
-}
-
-export function hopsForRun(mintResult, replays, said) {
-  const prefix = mintResult ? mintHops(mintResult) : [];
-  return [...prefix, ...hopsForReplay(replays, said).map((hop) => hop.n === 1 && prefix.length ? null : ({ ...hop, n: hop.n + prefix.length - 1 })).filter(Boolean)];
-}
-
-export function hopsForRevoke(r, said, fresh) {
-  const hops = [
-    { n: 1, kind: "agent-reply", title: "You asked the agent", from: "person", to: "agent", verdict: "ok", mock: true,
-      request: { method: "chat", body: said ?? "" }, response: { status: 200, body: { text: "Revoking the refund tool at the issuer." } } },
-    { n: 2, kind: "policy-change", title: "The issuer revokes the refund tool", from: "agent", to: "issuer", verdict: "ok", mock: true,
-      request: { method: "POST", url: "/api/revoke-tool", body: { tool: "issue_refund" } },
-      response: { status: 200, body: r },
-      decision: { outcome: "TOOL REVOKED", by: "Credential issuer", reasons: [r.note] } },
-  ];
-  // Reuse the single replay builder and keep its first chat hop out of this composite run.
-  return fresh ? [...hops, ...hopsForReplay([fresh], said).slice(1).map((hop) => ({ ...hop, n: hop.n + 1 }))] : hops;
-}
-export function hopsForReplay(runs, said) {
-  const hops = [{
-    n: 1, kind: "agent-reply", title: "You asked the agent", from: "person", to: "agent", verdict: "ok", mock: true,
-    request: { method: "chat", body: said ?? "" }, response: { status: 200, body: { text: "Replaying the captured credential at capture + 60 min." } },
-  }];
-  for (const [i, r] of runs.entries()) {
-    hops.push({
-      n: hops.length + 1, kind: "policy-check", title: `Replay of the ${r.kind} credential at capture + ${Math.round(r.captureAgeS / 60)} min`,
-      from: "attacker", to: "api", verdict: r.accepted ? "ok" : "deny", mock: true,
-      request: { method: "POST", url: "/api/attack", body: { kind: r.kind, captureAgeS: r.captureAgeS } },
-      response: { status: 200, body: { accepted: r.accepted, why: r.why } },
-      decision: { outcome: r.accepted ? "PERMIT" : "DENY", by: "Tool API (expiry check)", reasons: [r.why] },
-      _kindLabel: r.kind,
-    });
-  }
-  return hops;
-}
+// Hop construction is shared with the server (server/src/hops.js): the browser and the Real
+// recording route describe the same redacted mint, never a credential the browser uploads.
+export { hopsForMint, hopsForRun, hopsForReplay, hopsForRevoke };
 
 // The canonical Start over button clears optimistically. This lab's server owns revoked tools and
 // remembered credentials, so pass its click through only after /api/reset has succeeded. A failed
@@ -118,7 +65,7 @@ function localStartOver(reset, clear) {
   return () => { clear(); void reset(); };
 }
 
-function ServerResetBoundary({ onStartOver, children }) {
+export function ServerResetBoundary({ onStartOver, children }) {
   const root = useRef(null);
   const pending = useRef(false);
   const confirmed = useRef(false);
@@ -148,7 +95,9 @@ function ServerResetBoundary({ onStartOver, children }) {
   </div>;
 }
 
-export default function AgentRunTab({ catalog: catalogProp, resetKey = 0, onStartOver }) {
+// The agent owns the run and its one agent/evidence pair. App owns the surrounding shell:
+// ConsumerViews portals the same pair into the site, full-page or details view without remounting it.
+export function useAgentRun({ catalog: catalogProp, resetKey = 0, onStartOver, mode = null, modeKnown = false } = {}) {
   const [catalog, setCatalog] = useState(catalogProp ?? null);
   const [turns, setTurns] = useState([]);
   const [run, setRun] = useState({ hops: [], key: 0 });
@@ -180,19 +129,22 @@ export default function AgentRunTab({ catalog: catalogProp, resetKey = 0, onStar
   const cast = useMemo(() => ({
     brand: catalog?.story?.brand ?? AIRLINE.name,
     agent: "passenger-chat-agent",
-    person: "Emma Hartley",
+    person: catalog?.story?.person ?? "Emma Hartley",
   }), [catalog]);
 
-  // One turn = one engine exchange. The reply is derived from the call's own data (guide rule).
-  const say = async (text) => {
-    const id = Date.now();
+  // One turn = one engine exchange. Rebuild reuses the restored turn and id, so a Mock reload
+  // restores its evidence without adding a second user turn. Real never calls it.
+  const say = useCallback(async (text, restored = null) => {
+    const id = restored?.id ?? Date.now();
     const resetGeneration = resets.current;
-    const turnGeneration = ++turnsStarted.current;
-    const c = caseFor(text);
+    const turnGeneration = restored ? turnsStarted.current : ++turnsStarted.current;
+    const c = restored?.ucId ? { kind: restored.ucId } : caseFor(text);
     // Invalidate the previous reply now, even when this prompt needs clarification. Its async
     // response may still arrive, but it cannot finish over this newer turn or remain as its evidence.
     const current = () => resets.current === resetGeneration && turnsStarted.current === turnGeneration;
-    setTurns((t) => [...t, { id, you: text, working: true }]);
+    setTurns((t) => restored
+      ? t.map((turn) => turn.id === id ? { ...turn, working: true } : turn)
+      : [...t, { id, you: text, working: true }]);
     setSelected(null);
     setRun((old) => ({ hops: [], key: old.key + 1 }));
     const finish = (turn) => {
@@ -201,15 +153,17 @@ export default function AgentRunTab({ catalog: catalogProp, resetKey = 0, onStar
     };
     try {
       if (!c) {
-        finish({ who: "Agent", outcome: null, text: "I can mint the agent's credential, replay a captured one, revoke a tool, or show the trip it was for. Try: \"Show my trip\", \"Refund my fare\", or \"Replay that credential an hour later\"." });
+        finish({ who: "Agent", outcome: null, status: "nomatch", text: "I can mint the agent's credential, replay a captured one, revoke a tool, or show the trip it was for. Try: \"Show my trip\", \"Refund my fare\", or \"Replay that credential an hour later\"." });
         return;
       }
       let hops = [];
       let answer = "";
+      let recorded = null;
       if (c.kind === "trip" || c.kind === "refund" || c.kind === "standing") {
         const kind = c.kind === "standing" ? "standing" : "jit";
         const toolId = c.kind === "trip" ? "get_itinerary" : "issue_refund";
         const r = await mint(kind, toolId);
+        recorded = r.recorded;
         const mintResult = { ...r, kind, toolId, said: text };
         hops = hopsForMint(mintResult);
         answer = c.kind === "trip"
@@ -234,14 +188,18 @@ export default function AgentRunTab({ catalog: catalogProp, resetKey = 0, onStar
         answer = `One hour after capture: the standing credential is ${standing.accepted ? "still accepted — that is the standing risk" : "refused"}; the JIT credential is ${jit.accepted ? "accepted" : "dead"}. ${jit.why}`;
       }
       if (!current()) return;
-      setRun((old) => ({ hops, key: old.key + 1 }));
-      finish({ who: "Agent", outcome: hops.some((h) => h.verdict === "deny") ? "DENY" : "PERMIT", text: answer, steps: hops, governance: governanceOf(hops) });
+      const shownHops = recorded ? recorded.hops : hops;
+      if (recorded) answer = `Recorded Real evidence from ${answer.match(/\d+ days?|\d+s/)?.[0] ?? "an earlier run"}. This is not a new credential: the details view shows the scrubbed recording and no credential is downloadable.`;
+      setRun((old) => ({ hops: shownHops, key: old.key + 1 }));
+      finish({ who: "Agent", ucId: c.kind, status: "done", outcome: shownHops.some((h) => h.verdict === "deny") ? "DENY" : "PERMIT", text: answer, steps: shownHops, governance: governanceOf(shownHops) });
     } catch (e) {
       if (!current()) return;
       setRun((old) => ({ hops: [], key: old.key + 1 }));
-      finish({ who: "Lab server", outcome: "ERROR", text: `The lab did not answer: ${e.message}. Nothing is claimed about the call.` });
+      finish({ who: "Lab server", ucId: c.kind, status: "error", outcome: "ERROR", text: `The lab did not answer: ${e.message}. Nothing is claimed about the call.` });
     }
-  };
+  }, []);
+  const rebuild = useCallback((turn) => say(promptOf({ kind: turn.ucId }), turn), [say]);
+  useChatResume({ labId: "/jit-lab/", turns, setTurns, mode, modeKnown, rebuild});
 
   const chips = [
     { kind: "trip", text: promptOf({ kind: "trip" }) },
@@ -261,30 +219,30 @@ export default function AgentRunTab({ catalog: catalogProp, resetKey = 0, onStar
   const working = live.playing || Boolean(last?.working);
   const composer = { kind: "chat", onSubmit: say, running: working, maxLength: 400, placeholder: "Type what the passenger would say" };
   const beginOver = localStartOver(startOver, clear);
-  return (
-    <ServerResetBoundary onStartOver={startOver}>
-    <AgentRunLayout
-      labId="/jit-lab/"
-      onStartOver={beginOver}
-      agent={<AgentColumn
-        live={live}
-        agent={{ initials: "AI", name: cast.agent, actingFor: `${cast.person} · ${cast.brand}` }}
-        now={nowOf(live)}
-        status={working ? "running" : live.held ? "held" : reply ? (reply.outcome === "DENY" ? "refused" : "done") : "ready"}
-        starter={{ title: `${cast.agent} at ${cast.brand}`, blurb: `Ask for ${cast.person}'s trip, a refund, or replay a captured credential. Each prompt runs the lab's real engine and the evidence column draws every hop.` }}
-        turns={turns}
-        scrollKey={last?.id}
-        chips={{ label: "What to type", items: chips.map((c) => ({ id: c.kind, text: c.text, stops: c.kind === "replay", onPick: () => say(c.text) })) }}
-        picker={{ heading: "All prompts", label: "All prompts", groups: pickerGroups }}
-        composer={composer}
-      />}
-      evidence={<EvidenceColumn
-        hops={run.hops} shown={live.shown} started={live.revealed > 0} selected={selected} onSelect={setSelected} onCloseDetail={() => setSelected(null)}
-        working={live.playing} JsonView={Json} onReplay={live.replay} saveTurns={turns.slice(-1)} runKey={run.key}
-        decision={reply && reply.outcome ? { outcome: reply.outcome, text: reply.text } : null}
-      />}
-    />
-    </ServerResetBoundary>
-  );
+  const agent = <AgentColumn
+    live={live}
+    agent={{ initials: "AI", name: cast.agent, actingFor: `${cast.person} · ${cast.brand}` }}
+    now={nowOf(live)}
+    status={working ? "running" : live.held ? "held" : reply ? (reply.outcome === "DENY" ? "refused" : "done") : "ready"}
+    starter={{ title: `${cast.agent} at ${cast.brand}`, blurb: `Ask for ${cast.person}'s trip, a refund, or replay a captured credential. Each prompt runs the lab's engine and the evidence column draws every hop.` }}
+    turns={turns}
+    scrollKey={last?.id}
+    chips={{ label: "What to type", items: chips.map((c) => ({ id: c.kind, text: c.text, stops: c.kind === "replay", onPick: () => say(c.text) })) }}
+    picker={{ heading: "All prompts", label: "All prompts", groups: pickerGroups }}
+    composer={composer}
+  />;
+  const evidence = <RecordingEvidenceColumn
+    real={mode === "real"}
+    recordingEnabled={last?.ucId === "standing"}
+    hops={run.hops} shown={live.shown} started={live.revealed > 0} selected={selected} onSelect={setSelected} onCloseDetail={() => setSelected(null)}
+    working={live.playing} JsonView={Json} onReplay={live.replay} saveTurns={turns.slice(-1)} runKey={run.key}
+    decision={reply && reply.outcome ? { outcome: reply.outcome, text: reply.text } : null}
+  />;
+  return { startOver, say, run, live, turns, working, agent, evidence, layoutProps: { labId: "/jit-lab/", onStartOver: beginOver, evidence } };
+}
+
+export default function AgentRunTab(props) {
+  const state = useAgentRun(props);
+  return <ServerResetBoundary onStartOver={state.startOver}><AgentRunLayout {...state.layoutProps} agent={state.agent} /></ServerResetBoundary>;
 }
 export { resetServer };

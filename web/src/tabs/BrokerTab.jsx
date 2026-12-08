@@ -1,6 +1,6 @@
 // One screen: mint standing vs JIT, replay the captured credential at capture + N, and the tools
 // table of who holds what. The standing credential is reused on every mint - visibly, that is the risk.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { mint, attack, revokeTool } from "../lib/api.js";
 
 const TTL = (s) => (s >= 86400 ? `${Math.round(s / 86400)} days` : `${s}s`);
@@ -23,14 +23,31 @@ export default function BrokerTab({ catalog, history, setHistory, busy, setBusy,
   const [captureAgeS, setCaptureAgeS] = useState(3600);
   const [standing, setStanding] = useState(null);
   const [jit, setJit] = useState(null);
+  const modes = useRef(0);
+  const sourceRef = useRef(source);
+  useEffect(() => {
+    if (sourceRef.current !== source) {
+      sourceRef.current = source;
+      modes.current += 1;
+      setStanding(null); setJit(null);
+    }
+  }, [source]);
   const doMint = async (kind) => {
+    const mode = modes.current;
     setBusy(true); setError(null);
     try {
       const r = await mint(kind, tool);
+      if (mode !== modes.current) {
+        setError("Mode changed before this mint finished; the response was discarded.");
+        return;
+      }
       if (kind === "standing") setStanding(r); else setJit(r);
-      onNotify?.(`${kind} credential minted (TTL ${TTL(r.ttlS)}).`);
-    } catch (e) { setError(e.message); }
-    setBusy(false);
+      onNotify?.(r.source === "recorded"
+        ? `Replayed the recorded Real ${kind} run (TTL ${TTL(r.ttlS)}).`
+        : `${kind} credential minted (TTL ${TTL(r.ttlS)}).`);
+    } catch (e) {
+      if (mode === modes.current) setError(e.message);
+    } finally { setBusy(false); }
   };
   const doAttack = async (kind) => {
     setBusy(true); setError(null);
@@ -50,7 +67,7 @@ export default function BrokerTab({ catalog, history, setHistory, busy, setBusy,
   const tools = catalog?.tools ?? [];
   const story = catalog?.story;
   return (
-    <section aria-label="Credential broker" className="stack">
+    <section aria-label="Credential broker" className="stack credential-broker">
       {story ? (
         <div className="card" data-testid="story-card">
           <h4>{story.brand}</h4>
@@ -69,7 +86,12 @@ export default function BrokerTab({ catalog, history, setHistory, busy, setBusy,
         <button type="button" className="btn primary" onClick={() => doMint("jit")} disabled={busy} data-testid="mint-jit">Mint JIT credential ({TTL(catalog?.jitTtlS ?? 300)})</button>
         <button type="button" className="btn" onClick={doRevoke} disabled={busy} data-testid="revoke-tool">Revoke this tool at the issuer</button>
       </div>
-      {standing ? (
+      {standing?.source === "recorded" ? (
+        <div className="card" data-testid="recorded-standing-card">
+          <h4>Recorded Real standing run</h4>
+          <p className="muted small">No new credential was minted or held. Replayed the scrubbed Real standing run from {standing.recordedAt}; use Agent run and mint standing there to inspect its recorded hops. Replay and revocation below still use the separate Mock teaching engine.</p>
+        </div>
+      ) : standing ? (
         <div className="card" data-testid="standing-card">
           <h4>Standing credential {standing.reused ? "(reused - minted once, held ever since)" : "(freshly minted, held from now on)"}</h4>
           <p className="muted small">scope: {standing.claims?.scope} · TTL {TTL(standing.ttlS)} · {source === "real" ? "sha256/8 only" : standing.token?.slice(0, 40) + "…"}</p>
@@ -90,7 +112,7 @@ export default function BrokerTab({ catalog, history, setHistory, busy, setBusy,
         <button type="button" className="btn" onClick={() => doAttack("standing")} disabled={busy} data-testid="attack-standing">Replay the standing credential</button>
         <button type="button" className="btn" onClick={() => doAttack("jit")} disabled={busy} data-testid="attack-jit">Replay the JIT credential</button>
       </div>
-      {error ? <p className="alert" role="alert">{error}</p> : null}
+      {error ? <p className="alert" role="alert" data-testid="broker-error">{error}</p> : null}
       {history.length ? (
         <table className="bakeoff" data-testid="attack-table">
           <thead><tr><th scope="col">Credential</th><th scope="col">Tool</th><th scope="col">Captured</th><th scope="col">Replay</th><th scope="col">Why</th></tr></thead>

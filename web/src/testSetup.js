@@ -13,6 +13,11 @@ Object.defineProperties(HTMLElement.prototype, {
   offsetHeight: { configurable: true, get() { return 80; } },
 });
 
+// Legacy suites start on details; the pinned consumer suites exercise the kit's consumer default.
+beforeEach(() => {
+  if (/\/agent-run\/consumer(?:Story)?\.test\.jsx$/.test(expect.getState().testPath || "")) import.meta.env.VITE_START_VIEW = "";
+});
+
 // jsdom has no scrolling/layout implementation. Supply native methods and make vi.spyOn(window,
 // "scrollBy") observe calls through the actual jsdom function (not just Node's stubbed global).
 beforeEach(() => {

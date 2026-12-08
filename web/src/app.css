@@ -34,10 +34,11 @@ input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; padding: 0; a
 .pill { display: inline-block; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 12px; font-weight: 700; margin-left: 6px; }
 .pill[data-state="ok"] { border-color: var(--status-ok); color: var(--status-ok); }
 .pill[data-state="bad"] { border-color: var(--danger-text); color: var(--danger-text); }
-.verdict { margin: 4px 0 8px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 700; }
-.verdict[data-tone="ok"] { border-color: var(--status-ok); }
-.verdict[data-tone="deny"] { border-color: var(--danger-text); }
-.verdict[data-tone="hold"] { border-color: var(--status-warn); }
+/* The Broker's optional result block is scoped: Story slides and shared Evidence also use .verdict. */
+.credential-broker .verdict { margin: 4px 0 8px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 700; }
+.credential-broker .verdict[data-tone="ok"] { border-color: var(--status-ok); }
+.credential-broker .verdict[data-tone="deny"] { border-color: var(--danger-text); }
+.credential-broker .verdict[data-tone="hold"] { border-color: var(--status-warn); }
 
 .inert { white-space: pre-wrap; overflow-wrap: anywhere; }
 .inert--block { display: block; margin: 4px 0; padding: 10px; font: 13px/1.45 var(--font-mono); border: 1px dashed var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); max-height: 352px; overflow: auto; }
@@ -96,7 +97,7 @@ button.primary[aria-disabled="true"] { opacity: 0.88; }
 .slider-row { display: grid; gap: 8px; max-width: 480px; }
 .slider-row input[type="range"] { width: 100%; }
 form.stack button[type="submit"] { justify-self: start; margin-top: 4px; }
-.verdict .features li { margin: 2px 0; }
+.credential-broker .verdict .features li { margin: 2px 0; }
 .readout__col p { margin: 6px 0; }
 @media (max-width: 600px) { .head__tools { gap: 10px; } }
 .steps li { margin: 4px 0 4px 0; padding-left: 4px; }
