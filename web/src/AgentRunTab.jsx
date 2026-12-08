@@ -202,11 +202,6 @@ export function useAgentRun({ catalog: catalogProp, resetKey = 0, onStartOver, m
   const rebuild = useCallback((turn) => say(promptOf({ kind: turn.ucId }), turn), [say]);
   useChatResume({ labId: "/jit-lab/", turns, setTurns, mode, modeKnown, rebuild});
 
-  const chips = [
-    { kind: "trip", text: promptOf({ kind: "trip" }) },
-    { kind: "refund", text: promptOf({ kind: "refund" }) },
-    { kind: "replay", text: promptOf({ kind: "replay" }) },
-  ];
   const pickerGroups = promptGroups().map((group) => ({
     ...group,
     items: group.items.map((item) => ({
@@ -229,7 +224,6 @@ export function useAgentRun({ catalog: catalogProp, resetKey = 0, onStartOver, m
     starter={{ title: `${cast.agent} at ${cast.brand}`, blurb: `Ask for ${cast.person}'s trip, a refund, or replay a captured credential. Each prompt runs the lab's engine and the evidence column draws every hop.` }}
     turns={turns}
     scrollKey={last?.id}
-    chips={{ label: "What to type", items: chips.map((c) => ({ id: c.kind, text: c.text, stops: c.kind === "replay", onPick: () => say(c.text) })) }}
     picker={{ heading: "All prompts", label: "All prompts", groups: pickerGroups }}
     composer={composer}
   />;

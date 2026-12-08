@@ -17,7 +17,11 @@ Once a committed kit is named to this session, Console is the landing UI and **S
 3. `consoleDataFor({ turns, hops })` keeps the supplied hops; its `runRecord` is produced by the shared `runToJson`, and its trace is exactly that record's hops. Tokens come from the shared `tokensOf`, never a second decoder.
 4. Mock carries a labelled raw fixture token; a supplied redacted Real standing mint keeps its source and hash-only display. An empty run has no rows and explicitly says it has no tokens. A denial remains in its own row.
 5. Every new Real regression fails when the Real provenance branch is removed. Upstreams remain stubbed; there is no tenant, shared-PF or network request and no committed Real recording.
-6. Preparation tests and the retained applicable suites, doctor, mutation checks, standards/pins/security checks and build run from an empty environment. Only preparation is committed and normally pushed; the PR stays draft and unmerged.
+6. Preparation tests and the retained applicable suites, doctor, mutation checks, standards/pins/security checks and build run from an empty environment. Only preparation and the tested non-layout standard repairs are committed and normally pushed; the PR stays draft and unmerged.
+
+## Review and CI repair followed preparation
+
+The first exact-diff review found two P1 lifecycle defects and two P2 evidence defects; all four have failing-first regression coverage. A later CI standards run introduced enforcement against the retired AgentColumn `chips=` surface. This lab already supplies the all-prompts picker, so `AgentRunTab` passes only that picker and preserves all five prompt handlers. The checker is red before that non-layout migration and green after it; the new no-`chips=` source regression also fails on the retained pre-fix component.
 
 ## Unhappy paths
 

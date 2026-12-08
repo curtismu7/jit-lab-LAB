@@ -1,4 +1,4 @@
-// The lab's five existing chat calls, expressed as data for both React and /api/story.
+// The lab's five existing chat calls, expressed as data for the Agent picker and future shared Console.
 export const promptOf = (sc) => {
   if (sc.kind === "trip") return "Show my trip";
   if (sc.kind === "refund") return "Refund my fare";

@@ -2,6 +2,7 @@
 // criterion 21 — the agent is a chat and the landing view. The three fleet prompts map to the
 // lab's own engine calls; the reply is derived from each run's data (nothing invented); text the
 // lab cannot act on gets the agent's question and sends nothing.
+import fs from "node:fs";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import AgentRunTab, { promptOf, caseFor, hopsForMint, hopsForReplay, hopsForRun, hopsForRevoke } from "../AgentRunTab.jsx";
@@ -64,7 +65,14 @@ describe("AgentRunTab: the agent is a chat (criterion 21)", () => {
     expect(screen.getAllByText(/passenger-chat-agent/i).length).toBeGreaterThan(0);
   });
 
-  it("the three fleet prompts are offered as chips/picker items in the agent's words", async () => {
+  it("the five prompts use the all-prompts picker, never the retired chips surface", () => {
+    const source = fs.readFileSync("src/AgentRunTab.jsx", "utf8");
+    expect(source).not.toMatch(/\bchips\s*=/);
+    expect(source).toContain("const pickerGroups = promptGroups()");
+    expect(source).toContain("groups: pickerGroups");
+  });
+
+  it("the three fleet prompts are offered as picker items in the agent's words", async () => {
     render(<AgentRunTab />);
     await ready();
     for (const words of ["Show my trip", "Refund my fare", "Replay that credential an hour later"]) {
@@ -126,12 +134,11 @@ describe("AgentRunTab: the agent is a chat (criterion 21)", () => {
     expect(box.value).toBe("");
   });
 
-  it("a chip pick runs its case with the visitor's words as the turn", async () => {
+  it("a picker selection runs its case with the visitor's words as the turn", async () => {
     mockApi();
     render(<AgentRunTab />);
     await ready();
-    const chip = screen.getAllByText(/Show my trip/i)[0];
-    fireEvent.click(chip);
+    fireEvent.change(screen.getByTestId("wtt-select"), { target: { value: "trip" } });
     await waitFor(() => expect(screen.getAllByText(/show my trip/i).length).toBeGreaterThan(1));
   });
 });
