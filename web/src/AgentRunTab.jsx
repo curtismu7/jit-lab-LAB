@@ -23,9 +23,10 @@ import { hopsForMint, hopsForRun, hopsForReplay, hopsForRevoke } from "../../ser
 const TTL = (s) => (s >= 86400 ? `${Math.round(s / 86400)} days` : `${s}s`);
 const toolLabel = (id) => String(id ?? "").replace(/_/g, " ");
 
-// The five prompt strings are data, shared with the consumer site and the Story route.
+// The five prompt strings are shared by the Agent picker and the Console data preparation.
 export { promptOf } from "./agentPrompts.js";
 import { promptOf } from "./agentPrompts.js";
+import { consoleDataFor, promptGroups } from "./consoleData.js";
 
 // What the visitor typed, read as one of the lab's engine calls. Two readings or nothing the lab
 // can act on -> null: the agent asks, and nothing is sent.
@@ -95,8 +96,8 @@ export function ServerResetBoundary({ onStartOver, children }) {
   </div>;
 }
 
-// The agent owns the run and its one agent/evidence pair. App owns the surrounding shell:
-// ConsumerViews portals the same pair into the site, full-page or details view without remounting it.
+// The agent owns the run and its one agent/evidence pair. App owns the surrounding shell.
+// ConsoleViews will consume this same pair once its shared, committed API is published.
 export function useAgentRun({ catalog: catalogProp, resetKey = 0, onStartOver, mode = null, modeKnown = false } = {}) {
   const [catalog, setCatalog] = useState(catalogProp ?? null);
   const [turns, setTurns] = useState([]);
@@ -206,13 +207,14 @@ export function useAgentRun({ catalog: catalogProp, resetKey = 0, onStartOver, m
     { kind: "refund", text: promptOf({ kind: "refund" }) },
     { kind: "replay", text: promptOf({ kind: "replay" }) },
   ];
-  const pickerGroups = [
-    { label: "Runs here", items: chips.map((c) => ({ id: c.kind, text: c.text, onPick: () => say(c.text) })) },
-    { label: "Broker controls", items: [
-      { id: "mint-standing", text: promptOf({ kind: "standing" }), title: "The 30-day token, minted once and held", onPick: () => say(promptOf({ kind: "standing" })) },
-      { id: "revoke", text: promptOf({ kind: "revoke" }), title: "Even a fresh JIT credential dies", onPick: () => say(promptOf({ kind: "revoke" })) },
-    ] },
-  ];
+  const pickerGroups = promptGroups().map((group) => ({
+    ...group,
+    items: group.items.map((item) => ({
+      ...item,
+      title: item.id === "standing" ? "The 30-day token, minted once and held" : item.id === "revoke" ? "Even a fresh JIT credential dies" : undefined,
+      onPick: () => say(item.text),
+    })),
+  }));
 
   const last = turns[turns.length - 1];
   const reply = live.done ? last : null;
@@ -238,7 +240,8 @@ export function useAgentRun({ catalog: catalogProp, resetKey = 0, onStartOver, m
     working={live.playing} JsonView={Json} onReplay={live.replay} saveTurns={turns.slice(-1)} runKey={run.key}
     decision={reply && reply.outcome ? { outcome: reply.outcome, text: reply.text } : null}
   />;
-  return { startOver, say, run, live, turns, working, agent, evidence, layoutProps: { labId: "/jit-lab/", onStartOver: beginOver, evidence } };
+  const consoleData = useMemo(() => consoleDataFor({ turns, hops: run.hops }), [turns, run.hops]);
+  return { startOver, say, run, live, turns, working, agent, evidence, consoleData, layoutProps: { labId: "/jit-lab/", onStartOver: beginOver, evidence } };
 }
 
 export default function AgentRunTab(props) {

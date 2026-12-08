@@ -18,7 +18,6 @@ import { shelfInfo } from './shelfLink.js';
 import { story, tools } from './cast.js';
 import { loadSharedEnv } from './env.js';
 import { hopsForMint } from './hops.js';
-import { storyResponse } from './storyRoute.js';
 import recordingsFor from './runRecordings.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -42,7 +41,7 @@ export function createApp({ health, mode, world = createWorld(), env = process.e
   // changes both invalidate it before clearing capture, so no late response or recording survives.
   let runGeneration = 0;
   const invalidateRuns = () => { runGeneration += 1; capture.clear(); };
-  // Story and recordings are preflight evidence, not an extra issuer call.
+  // Recordings are preflight evidence, not an extra issuer call.
 
   const app = express();
   app.disable('x-powered-by');
@@ -53,7 +52,6 @@ export function createApp({ health, mode, world = createWorld(), env = process.e
   const api = express.Router();
   api.use(express.json({ limit: '8kb' }));
   api.use('/health', health.router);
-  api.get('/story', async (_req, res) => { const r = await storyResponse(); return res.status(r.status).json(r.body); });
   api.post('/recordings/capture', (req, res) => capture.route(req, res));
   api.get('/shelf', (_req, res) => { res.set('Cache-Control', 'no-store'); res.json(shelfInfo(env)); });
 

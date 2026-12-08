@@ -116,14 +116,7 @@ test('Mock replays a supplied scrubbed recording for a standing mint and labels 
   });
 });
 
-test('Story uses the real JIT prompt outcomes and never manufactures a hold', async () => {
+test('recording runs do not load the removed consumer Auto Story route', async () => {
   const response = await call(app('mock'), 'GET', '/api/story');
-  assert.equal(response.status, 200);
-  assert.deepEqual(response.json.problems, []);
-  assert.deepEqual(response.json.unknownOverrides, []);
-  const ids = response.json.script.filter((step) => step.prompt?.text).map((step) => step.prompt.text);
-  assert.deepEqual(ids, ['Show my trip', 'Revoke the refund tool']);
-  assert.ok(response.json.script.every((step) => !step.prompt?.hold));
-  assert.ok(response.json.script.some((step) => step.key === 'close'));
-  assert.ok(response.json.opening.header, 'the first Story slide names the demo');
+  assert.equal(response.status, 404);
 });

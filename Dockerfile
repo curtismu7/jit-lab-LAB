@@ -6,6 +6,9 @@ COPY package.json package-lock.json ./
 COPY web/package.json web/
 COPY server/package.json server/
 RUN npm ci
+# The browser renders shared brand data and the same redacted hop construction as the API.
+COPY server/src/hops.js server/src/hops.js
+COPY server/src/brand server/src/brand
 COPY web web
 RUN npm run build -w web
 
@@ -20,7 +23,6 @@ COPY server/src server/src
 COPY server/data server/data
 COPY server/diagrams server/diagrams
 COPY recordings recordings
-COPY story/captions.md story/captions.md
 COPY --from=build /app/web/dist web/dist
 USER node
 EXPOSE 7570
