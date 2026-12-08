@@ -1,12 +1,14 @@
 # Console preparation: jit-lab-LAB
 
-**Status:** preparation only, blocked on the shared Console kit
+**Status:** preparation only, blocked on a coordinator-named committed Console kit
 **Owner:** curtismu7 · **Tier:** 2
-**Contract:** AI-DEMO-Standalone `docs/specs/2026-12-07-console-first-standard.md`
+**Contract:** AI-DEMO-Standalone `docs/specs/2026-12-08-console-then-details.md` (supersedes the Console-first/Agent + Evidence-only layouts)
 
 ## Goal
 
 On the existing `feat/consumer-agent` draft PR, remove the unmerged consumer view wiring and prepare the lab's existing run for the shared `ConsoleViews`: its real hops, the same five categorized prompts, and trace/tokens derived from the same `agent-run/1` record as Details. Retain non-consumer fixes: reload/reset safety, environment-isolated Real capture/replay, Broker mode protection and scoped evidence styling.
+
+Once a committed kit is named to this session, Console is the landing UI and **Show details** opens today's unchanged Agent + Evidence page. One mounted conversation/run survives Console → Details → Back without re-running it. The complete Broker tab remains available. Until then the current Agent + Evidence page remains the temporary landing view; no Console layout is hand-built.
 
 ## Acceptance criteria
 
@@ -19,7 +21,7 @@ On the existing `feat/consumer-agent` draft PR, remove the unmerged consumer vie
 
 ## Unhappy paths
 
-- No Console kit: Details stays current; report `BLOCKED: kit, ConsoleViews not published` and do not invent its API or styling.
+- No coordinator-named committed Console kit: Agent + Evidence stays the temporary landing page; report `BLOCKED: kit, committed ConsoleViews not named` and do not invent its API or styling.
 - The pinned AgentColumn imports the consumer context and the pin covers every Consumer/Story file and test: deleting pinned files requires a canonical non-consumer AgentRun kit. Retain those files byte-for-byte and report the blocker rather than editing their contents or pin locally.
 - Empty, malformed or recorded runs: no synthetic hop, token, raw Real credential or answer.
 - Real provenance stripped or raw-token display introduced: tests fail.
