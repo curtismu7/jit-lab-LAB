@@ -1,8 +1,8 @@
 # Console preparation: jit-lab-LAB
 
-**Status:** preparation only, blocked on a coordinator-named committed Console kit
+**Status:** preparation only, blocked on a merged first-viewport Console kit
 **Owner:** curtismu7 · **Tier:** 2
-**Contract:** AI-DEMO-Standalone `docs/specs/2026-12-08-console-then-details.md` at merge `92ee10d` (#1189; supersedes the Console-first/Agent + Evidence-only layouts)
+**Contract:** AI-DEMO-Standalone `docs/specs/2026-12-08-console-then-details.md`, fetched at `a7c10780140d55ddd0223e454deb38cda9877584` (#1189 plus #1195/#1199), and the owner's 2026-12-09 first-viewport decision
 
 ## Goal
 
@@ -18,6 +18,7 @@ Once a committed kit is named to this session, Console is the landing UI and **S
 4. Mock carries a labelled raw fixture token; a supplied redacted Real standing mint keeps its source and hash-only display. An empty run has no rows and explicitly says it has no tokens. A denial remains in its own row.
 5. Every new Real regression fails when the Real provenance branch is removed. Upstreams remain stubbed; there is no tenant, shared-PF or network request and no committed Real recording.
 6. Preparation tests and the retained applicable suites, doctor, mutation checks, standards/pins/security checks and build run from an empty environment. Only preparation and the tested non-layout standard repairs are committed and normally pushed; the PR stays draft and unmerged.
+7. Before Console wiring or visual acceptance, re-vendor the **later merged kit** carrying the 2026-12-09 first-viewport standard: actor boxes use the available width and remain readable; the diagram section is as short as possible; Chat's prompt and Send are entirely within the initial viewport before a run and after Reset; the lead sentence is immediately below the title and above the four steps. Verify actual actor/composer/Send geometry at 1600×1000 and 375×812 in light and dark, with zero initial page scroll, not only wrapper screenshots. The currently published kit at fetched `a7c107801` still documents 280/360px defaults and `.console-diagram__canvas { height: 320px }`, so it is not the selected first-viewport revision. Do not hand-edit a vendored copy.
 
 ## Review and CI repair followed preparation
 
@@ -25,7 +26,7 @@ The first exact-diff review found two P1 lifecycle defects and two P2 evidence d
 
 ## Unhappy paths
 
-- No coordinator-named committed Console kit: Agent + Evidence stays the temporary landing page; report `BLOCKED: kit, committed ConsoleViews not named` and do not invent its API or styling. #1189 is merged and confirms that `ConsoleViews` is not on `main`; a reopened or inspectable draft kit is not a selection or permission to vendor.
+- ConsoleViews is now published by #1195 plus #1199, but its 2026-12-09 first-viewport correction is not merged. Agent + Evidence stays the temporary landing page until the revised kit lands; report `BLOCKED: kit, first-viewport ConsoleViews not merged` and do not invent or locally patch its sizing. A draft revision is not a selection or permission to vendor.
 - The pinned AgentColumn imports the consumer context and the pin covers every Consumer/Story file and test: deleting pinned files requires a canonical non-consumer AgentRun kit. Retain those files byte-for-byte and report the blocker rather than editing their contents or pin locally.
 - Empty, malformed or recorded runs: no synthetic hop, token, raw Real credential or answer.
 - Real provenance stripped or raw-token display introduced: tests fail.
