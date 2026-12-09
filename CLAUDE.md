@@ -30,7 +30,7 @@ PingAir Airlines from copied shared brand `server/src/brand/` at `1f764b44` (fic
 - `server/src/app.js` — `/api/mint`, `/api/attack`, `/api/revoke-tool`, `/api/mode`, `/api/catalog`, `/api/reset`.
 - `web/src/AgentRunTab.jsx` — landing chat and evidence hops; intent routing, redacted Real provenance, server-confirmed Start over.
 - `web/src/tabs/BrokerTab.jsx` — retained full controls: mints, the capture-age slider, the replay table.
-- `web/src/agent-run/`, `web/src/evidence/` — vendored Agent + Evidence UI: Sequence, Movie reel, Topology, Tokens, Flow and Run record. Consumer Story is vendored for reuse but not wired in this pass.
+- `web/src/agent-run/`, `web/src/evidence/` — vendored Agent + Evidence UI: Sequence, Movie reel, Topology, Tokens, Flow and Run record. Consumer Story remains pinned for reuse but is not wired. `web/src/consoleData.js` prepares the same run record for the shared Console kit; Console itself waits for its published, coordinator-named version.
 
 ## Verify before claiming done
 

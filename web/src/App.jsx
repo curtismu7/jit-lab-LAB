@@ -11,7 +11,8 @@ import VerifyMark from "./components/VerifyMark.jsx";
 import ReturnLink from "./return-link/ReturnLink.jsx";
 import { returnLinkFor } from "./return-link/returnTargets.js";
 import BrokerTab from "./tabs/BrokerTab.jsx";
-import AgentRunTab from "./AgentRunTab.jsx";
+import { useAgentRun, ServerResetBoundary } from "./AgentRunTab.jsx";
+import AgentRunLayout from "./agent-run/AgentRunLayout.jsx";
 import ModeModal from "./mode-modal/ModeModal.jsx";
 
 // Tabs: "Agent run" is first and the default (standard criterion 21, chat-driver sweep); the
@@ -40,6 +41,8 @@ export default function App() {
   const [catalog, setCatalog] = useState(null);
   const [info, setInfo] = useState(null);
   const [loadError, setLoadError] = useState(null);
+  // Unknown until the server answers: a failed info fetch must not guess Mock and re-run Real history.
+  const modeKnown = info?.source === "mock" || info?.source === "real";
   const [theme, setTheme] = useState(() => (["light", "dark"].includes(read("jitl.theme", "")) ? read("jitl.theme", "") : "system"));
   const [present, setPresent] = useState(() => read("jitl.present", "0") === "1");
   const [talkOpen, setTalkOpen] = useState(false);
@@ -70,6 +73,9 @@ export default function App() {
       return false;
     }
   }, []);
+  // One run survives the shell's Details ↔ Broker slot change. Later Console plugs into this
+  // same instance; conditional AgentRunTab rendering here would remount and re-run a Mock mint.
+  const run = useAgentRun({ catalog: modeKnown ? catalog : null, resetKey, onStartOver: reset, mode: info?.source ?? null, modeKnown });
   useEffect(() => {
     const onHash = () => setTab(hashParts().tab);
     window.addEventListener("hashchange", onHash);
@@ -80,7 +86,7 @@ export default function App() {
     const [c, i] = await Promise.all([getCatalog(), getInfo()]);
     setCatalog(c); setInfo(i);
   }, []);
-  useEffect(() => { loadAll().catch((e) => setLoadError(e.message)); }, [loadAll]);
+  useEffect(() => { loadAll().catch((e) => { setLoadError(e.message); setInfo(null); }); }, [loadAll]);
   useEffect(() => { if (theme === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => { if (present) document.documentElement.dataset.present = "1"; else delete document.documentElement.dataset.present; }, [present]);
   useEffect(() => { applyFontSize(fontStep); write("jitl.font", fontStep); }, [fontStep]);
@@ -107,7 +113,7 @@ export default function App() {
   // mode={null} until /api/info has answered (and if it never does): nothing is shown rather than a guessed MOCK.
   const modal = <ModeModal key="mode-modal" mode={info ? (info.source === "real" ? "real" : "mock") : null} lines={MODE_LINES} storageKey="jit-mode" />;
 
-  if (loadError || !catalog) {
+  if (loadError || !catalog || !modeKnown) {
     return (
       <>
         <a className="skip" href="#main">Skip to content</a>
@@ -148,7 +154,9 @@ export default function App() {
             onNotify={setAnnounce} source={info?.source}
           />
         ) : (
-          <AgentRunTab catalog={catalog} resetKey={resetKey} onStartOver={reset} />
+          <ServerResetBoundary onStartOver={run.startOver}>
+            <AgentRunLayout {...run.layoutProps} agent={run.agent} />
+          </ServerResetBoundary>
         )}
       </main>
       <footer><p className="muted small">A captured credential is the question: how long does it stay useful? Standing: days. JIT: minutes. The tools table shows who is holding what right now.</p></footer>
